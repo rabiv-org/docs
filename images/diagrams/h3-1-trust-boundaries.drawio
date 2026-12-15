@@ -1,0 +1,137 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram id="h3-1" name="Hình 3.1 - Bốn vùng tin cậy và S1–S12">
+    <mxGraphModel dx="1900" dy="960" grid="1" gridSize="20" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1860" pageHeight="900" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title_h3_1" value="Hình 3.1: Bốn vùng tin cậy và mười hai bề mặt tấn công (S1–S12)" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1760" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Zone 1: Untrusted -->
+        <mxCell id="zone_untrusted" value="Vùng 1: Bên ngoài không tin cậy (Untrusted)" style="rounded=1;absoluteArcSize=1;arcSize=12;strokeWidth=1.5;shadow=0;dashed=1;dashPattern=6 4;container=1;collapsible=0;pointerEvents=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;verticalAlign=top;align=center;spacingTop=12;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="280" height="620" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z1_gitlab" value="&lt;b&gt;GitLab CI &amp;amp; Artifact&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Token, URL ký, JSON ngoài&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_untrusted">
+          <mxGeometry x="40" y="60" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z1_attacker" value="&lt;b&gt;Tác nhân mạng / Phát lại&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;MITM, phát lại, tham số giả&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_untrusted">
+          <mxGeometry x="40" y="260" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z1_archive" value="&lt;b&gt;Kho ZIP / SBOM / Provenance&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Dữ liệu lời khai chưa tin cậy&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_untrusted">
+          <mxGeometry x="40" y="480" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Zone 2: Privileged root -->
+        <mxCell id="zone_privileged" value="Vùng 2: Đặc quyền thu thập &amp; khởi chạy (root)" style="rounded=1;absoluteArcSize=1;arcSize=12;strokeWidth=1.5;shadow=0;dashed=1;dashPattern=6 4;container=1;collapsible=0;pointerEvents=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;verticalAlign=top;align=center;spacingTop=12;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="160" width="280" height="620" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z2_systemd" value="&lt;b&gt;systemd Launcher&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Socket điều khiển &amp;amp; LoadCredential&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_privileged">
+          <mxGeometry x="40" y="60" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z2_capture" value="&lt;b&gt;Capture (root)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Đọc Docker &amp;amp; Tetragon&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_privileged">
+          <mxGeometry x="40" y="340" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z2_daemon" value="&lt;b&gt;Docker / Tetragon Daemon&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Bị chặn khỏi vai trò xử lý&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_privileged">
+          <mxGeometry x="40" y="480" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_s2_s3" value="S2, S3: ≤16MiB" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" source="node_z2_daemon" target="node_z2_capture" parent="zone_privileged">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Zone 3: Unprivileged Identities -->
+        <mxCell id="zone_unprivileged" value="Vùng 3: Bảy định danh không đặc quyền &amp; Chín kênh (S6, S9)" style="rounded=1;absoluteArcSize=1;arcSize=12;strokeWidth=1.5;shadow=0;dashed=1;dashPattern=6 4;container=1;collapsible=0;pointerEvents=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;verticalAlign=top;align=center;spacingTop=12;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="840" y="160" width="500" height="620" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z3_fetch" value="&lt;b&gt;Fetch&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Tải CI &amp;amp; archive&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_unprivileged">
+          <mxGeometry x="40" y="60" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z3_operator" value="&lt;b&gt;Operator (chỉ đọc)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Đọc Summary POSIX&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#10B981;fontColor=#064E3B;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_unprivileged">
+          <mxGeometry x="280" y="60" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z3_controller" value="&lt;b&gt;Controller (rabiv)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Điều phối phiên&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_unprivileged">
+          <mxGeometry x="40" y="200" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z3_verifier" value="&lt;b&gt;Verifier&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Đánh giá chính sách&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_unprivileged">
+          <mxGeometry x="280" y="200" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z3_collector" value="&lt;b&gt;Collector&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Tương quan runtime&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_unprivileged">
+          <mxGeometry x="40" y="340" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z3_finalizer" value="&lt;b&gt;Finalizer&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Kiểm tra &amp;amp; chỉ mục&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_unprivileged">
+          <mxGeometry x="280" y="340" width="180" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z3_worker" value="&lt;b&gt;Worker (cô lập S7)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;ZIP, Syft, Provenance&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_unprivileged">
+          <mxGeometry x="40" y="480" width="180" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Zone 4: Protected Storage & Release Gate -->
+        <mxCell id="zone_storage" value="Vùng 4: Kho bảo vệ &amp; Cổng phát hành" style="rounded=1;absoluteArcSize=1;arcSize=12;strokeWidth=1.5;shadow=0;dashed=1;dashPattern=6 4;container=1;collapsible=0;pointerEvents=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;verticalAlign=top;align=center;spacingTop=12;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="160" width="280" height="620" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z4_report" value="&lt;b&gt;Kho báo cáo&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Snapshot 8 bước&lt;/font&gt;" style="shape=cylinder3;size=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;spacingTop=10;fillColor=#ECFDF5;strokeColor=#10B981;fontColor=#064E3B;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_storage">
+          <mxGeometry x="40" y="60" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z4_decision" value="&lt;b&gt;Kho quyết định&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;O_NOFOLLOW + 0440&lt;/font&gt;" style="shape=cylinder3;size=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;spacingTop=10;fillColor=#ECFDF5;strokeColor=#10B981;fontColor=#064E3B;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_storage">
+          <mxGeometry x="40" y="200" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_z4_gate" value="&lt;b&gt;Release Gate&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;rabiv-publisher (fail-closed)&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="zone_storage">
+          <mxGeometry x="40" y="380" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_release_gate" value="C1–C8 fail-closed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_z4_decision" target="node_z4_gate" parent="zone_storage">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Cross-zone Edges -->
+        <mxCell id="edge_s1" value="S1: HTTPS/FD≥3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" source="node_z1_gitlab" target="node_z3_fetch" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="350" y="260"/>
+              <mxPoint x="350" y="100"/>
+              <mxPoint x="780" y="100"/>
+              <mxPoint x="780" y="240"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_s4_s5" value="S4, S5: Giới hạn ZIP &amp; JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" source="node_z1_archive" target="node_z3_worker" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="820"/>
+              <mxPoint x="970" y="820"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_s11" value="S11:&lt;br/&gt;CREDENTIALS_DIR/FD3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" source="node_z2_systemd" target="node_z3_fetch" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_s10" value="S10: SO_PEERCRED" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" source="node_z3_controller" target="node_z2_systemd" parent="1">
+          <mxGeometry x="-0.15" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="400"/>
+            </Array>
+            <mxPoint as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_cap_col" value="Capture → Collector" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_z2_capture" target="node_z3_collector" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_operator_read" value="Đọc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=1;entryY=0.35;entryDx=0;entryDy=0;" edge="1" source="node_z4_report" target="node_z3_operator" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_s12" value="S12: Snapshot" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" source="node_z3_verifier" target="node_z4_report" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1420" y="380"/>
+              <mxPoint x="1420" y="280"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_s8" value="S8: TTL 5p, SHA-256" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.65;exitDx=0;exitDy=0;entryX=0;entryY=0.65;entryDx=0;entryDy=0;" edge="1" source="node_z3_verifier" target="node_z4_decision" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

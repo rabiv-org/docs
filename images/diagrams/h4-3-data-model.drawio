@@ -1,0 +1,73 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram id="h4-3" name="Hình 4.3 - Mô hình dữ liệu">
+    <mxGraphModel dx="1400" dy="680" grid="1" gridSize="20" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1380" pageHeight="640" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title_h4_3" value="Hình 4.3: Mô hình dữ liệu Runtime Build Evidence và liên kết SHA-256" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1280" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Column 1: Scope & Index -->
+        <mxCell id="node_scope" value="&lt;b&gt;ExecutionScope&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;scope_id (SHA-256), host_id,&lt;br/&gt;boot_id, container, role,&lt;br/&gt;raw_role?, started_at, ended_at?&lt;/font&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="280" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_artifact_index" value="&lt;b&gt;ArtifactIndex (artifact-index/v1)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Công bố trước ArtifactManifest&lt;br/&gt;selection, subjects, metadata&lt;/font&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="460" width="280" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- Column 2: EvidenceManifest, BuildContext (center anchor), ArtifactManifest -->
+        <mxCell id="node_evidence_manifest" value="&lt;b&gt;EvidenceManifest (v1)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;manifest_id, state (PENDING/FINALIZED/FAILED)&lt;br/&gt;Bundle: scopes, observations, window,&lt;br/&gt;coverage, event_loss, 5 GapCodes&lt;/font&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="460" y="100" width="340" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_build_context" value="&lt;b&gt;build.Context&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;provider=GITLAB, instance,&lt;br/&gt;project_id, job_id, pipeline_id?,&lt;br/&gt;SourceRevision (Git SHA)&lt;/font&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="460" y="280" width="340" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_artifact_manifest" value="&lt;b&gt;ArtifactManifest (v1)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;manifest_id, state, transport,&lt;br/&gt;SubjectGroup (id + subjects),&lt;br/&gt;sbom_ref?, provenance?&lt;/font&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="460" y="460" width="340" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- Column 3: DecisionRecord & ProvenanceReference -->
+        <mxCell id="node_decision_record" value="&lt;b&gt;DecisionRecord (v1)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;decision_id, workflow_id&lt;br/&gt;verdict: ALLOW | DENY | INDETERMINATE&lt;br/&gt;assessment (3 trục), 11 ReasonCodes&lt;br/&gt;Baseline + ProjectProfileSnapshot&lt;/font&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#10B981;fontColor=#064E3B;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="100" width="320" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_provenance_ref" value="&lt;b&gt;provenance.Reference&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;profile: rabiv-slsa-1.2/v1&lt;br/&gt;origin_status: UNAUTHENTICATED&lt;br/&gt;provenance_raw (byte gốc)&lt;/font&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="460" width="320" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- Relationships -->
+        <mxCell id="edge_ev_scope" value="1..N" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_evidence_manifest" target="node_scope" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_ev_build" value="gắn build" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_evidence_manifest" target="node_build_context" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_art_build" value="gắn build" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" source="node_artifact_manifest" target="node_build_context" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_idx_art" value="ref + SHA-256" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_artifact_index" target="node_artifact_manifest" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_art_prov" value="ref + SHA-256" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" source="node_artifact_manifest" target="node_provenance_ref" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_dec_ev" value="evidence_manifest_ref" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0;exitY=0.375;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_decision_record" target="node_evidence_manifest" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_dec_art" value="artifact_manifest_ref" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.25;entryDx=0;entryDy=0;" edge="1" source="node_decision_record" target="node_artifact_manifest" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="220"/>
+              <mxPoint x="900" y="490"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_dec_prov" value="provenance_ref" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_decision_record" target="node_provenance_ref" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

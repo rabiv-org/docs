@@ -1,0 +1,57 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram id="h4-2" name="Hình 4.2 - Phân lớp gói">
+    <mxGraphModel dx="1340" dy="960" grid="1" gridSize="20" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="920" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title_h4_2" value="Hình 4.2: Phân lớp gói và chiều phụ thuộc không vòng lặp" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1200" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- 6 Architectural Layers -->
+        <mxCell id="node_layer_cmd" value="&lt;b&gt;Lớp 6 — cmd (5 chương trình khởi chạy mỏng)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;rabiv | rabiv-collector | rabiv-ingestor | rabiv-verifier | rabiv-publisher&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#10B981;fontColor=#064E3B;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="860" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_layer_adapters" value="&lt;b&gt;Lớp 5 — internal/adapters (11 gói giao tiếp hệ thống ngoài)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;archive, docker, gitlab, launcher, provenance, syft, tetragon, worker, storage/{input, report, decision}&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="220" width="860" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_layer_app" value="&lt;b&gt;Lớp 4 — internal/app (7 gói use-case &amp;amp; cổng interface, không gọi OS/HTTP trực tiếp)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;acquire, collect, correlate, ingest, monitor, publish, verify&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="360" width="860" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_layer_contracts" value="&lt;b&gt;Lớp 3 — contracts/v1 (Hợp đồng on-wire &amp;amp; giải mã nghiêm ngặt)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;EvidenceManifest, ArtifactManifest, WorkflowState, DecisionRecord&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="500" width="860" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_layer_domain" value="&lt;b&gt;Lớp 2 — internal/domain (6 gói luật nghiệp vụ thuần)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;artifact | build | evidence | provenance | decision | policy (chỉ policy dùng jsoninput)&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="640" width="860" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_layer_platform" value="&lt;b&gt;Lớp 1 — internal/platform (3 tiện ích nền tảng mức thấp)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;jsoninput (giải mã nghiêm ngặt) | adminfile (mở tệp root) | process (kiểm tra UID/GID/cap)&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="780" width="860" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Architectural Invariants Callout -->
+        <mxCell id="node_invariants" value="&lt;b&gt;Bất biến kiến trúc&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;• Không phụ thuộc vòng lặp (DAG)&lt;br/&gt;&lt;br/&gt;• domain không import contracts/v1, app hay adapters&lt;br/&gt;&lt;br/&gt;• contracts/v1 chỉ import domain&lt;/font&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;strokeWidth=1.5;shadow=0;dashed=1;dashPattern=6 4;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontColor=#334155;align=left;spacingLeft=16;spacingRight=16;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="960" y="360" width="280" height="220" as="geometry"/>
+        </mxCell>
+
+        <!-- Dependency Edges -->
+        <mxCell id="edge_l6_l5" value="import" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_layer_cmd" target="node_layer_adapters" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_l5_l4" value="import" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_layer_adapters" target="node_layer_app" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_l4_l3" value="import" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_layer_app" target="node_layer_contracts" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_l3_l2" value="import" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_layer_contracts" target="node_layer_domain" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_l2_l1" value="chỉ policy → jsoninput" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_layer_domain" target="node_layer_platform" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

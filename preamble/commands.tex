@@ -1,0 +1,231 @@
+% =====================================================================
+%  commands.tex — Thông tin đồ án + macro dùng chung
+%  CHỈNH SỬA THÔNG TIN ĐỒ ÁN Ở MỤC 1
+% =====================================================================
+
+% ---------------------------------------------------------------
+%  1. THÔNG TIN ĐỒ ÁN  (sửa ở đây là bìa + toàn bộ tài liệu đổi theo)
+% ---------------------------------------------------------------
+% --- Ba dòng đầu bìa ---
+\newcommand{\TenDHQG}{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}
+\newcommand{\TenTruong}{TRƯỜNG ĐẠI HỌC BÁCH KHOA}
+\newcommand{\TenKhoa}{KHOA KHOA HỌC VÀ KĨ THUẬT MÁY TÍNH}
+
+% --- Học phần ghi trên bìa ---
+\newcommand{\TenMonHoc}{ĐỒ ÁN CHUYÊN NGÀNH (CO4029)}
+
+% --- Logo: tự dò đường dẫn ---
+% Trên Prism/Overleaf, đường dẫn có thể được tính theo file đang soạn
+% (frontmatter/titlepage.tex) nên cần thử cả "images/..." lẫn "../images/...".
+% Nếu không tìm thấy, \Logo để trống -> bìa tự bỏ qua logo (không báo lỗi).
+\newcommand{\Logo}{}
+\IfFileExists{images/logo-mark.png}{%
+  \renewcommand{\Logo}{images/logo-mark.png}%
+}{%
+  \IfFileExists{../images/logo-mark.png}{%
+    \renewcommand{\Logo}{../images/logo-mark.png}%
+  }{}%
+}
+
+% --- Đề tài (\TenDeTaiBia là bản xuống dòng dùng riêng cho bìa) ---
+\newcommand{\TenDeTai}{Nghiên cứu, xây dựng hệ thống xác minh tính toàn vẹn quá trình build dựa trên giám sát hành vi Runtime trong CI/CD Pipeline}
+\newcommand{\TenDeTaiBia}{%
+  Nghiên cứu, xây dựng hệ thống xác minh tính toàn vẹn\\[0.2cm]%
+  quá trình build dựa trên giám sát hành vi Runtime\\[0.2cm]%
+  trong CI/CD Pipeline}
+\newcommand{\TenDeTaiPhu}{}
+
+% --- Người hướng dẫn / sinh viên (điền thông tin thật vào đây) ---
+\newcommand{\ChuyenNganh}{Kỹ thuật phần mềm}
+\newcommand{\MaNganh}{CO4029}
+\newcommand{\GVHD}{Nguyễn Cao Đạt}
+\newcommand{\GVHDPhu}{}
+\newcommand{\Lop}{DACN}
+\newcommand{\SinhVien}{Họ và tên sinh viên}
+\newcommand{\MSSV}{MSSV}
+\newcommand{\DiaDiem}{Tp. Hồ Chí Minh}
+\newcommand{\ThangNam}{Ngày 23 tháng 9 năm 2026}
+
+% --- Dòng tên trường/khoa + chân trang của trang "Danh sách thành viên" ---
+\newcommand{\TenTruongChanTrang}{Trường Đại học Bách Khoa Tp. Hồ Chí Minh}
+\newcommand{\TenKhoaChanTrang}{Khoa Khoa học và Kỹ thuật Máy tính}
+\newcommand{\TenBaoCaoChanTrang}{Báo cáo đồ án chuyên ngành (CO4029)}
+
+% ---------------------------------------------------------------
+%  1b. THÀNH VIÊN NHÓM  (đang để chỗ trống, điền thông tin thật sau)
+% ---------------------------------------------------------------
+% Mỗi dòng thành viên: \ThanhVien{STT}{MSSV}{Họ và tên}{Nhiệm vụ}{Tiến độ}
+\newcommand{\ThanhVien}[5]{#1 & #2 & #3 & #4 & #5 \\ \hline}
+
+% Bảng "DANH SÁCH THÀNH VIÊN" (trang 2). Thêm/bớt dòng tuỳ số thành viên.
+\newcommand{\DanhSachThanhVien}{%
+  \ThanhVien{1}{2311080}{TRẦN NGUYỄN KIM HOÀNG}{   }{0\%}%
+  \ThanhVien{2}{2312376}{PHAN CHÂU NGUYÊN}{   }{0\%}%
+}
+
+% Khối "Họ và tên -- MSSV" xếp dọc, dùng cho bìa và chữ ký lời cảm ơn.
+% Thêm dòng "Họ và tên -- MSSV\\" nếu nhóm có nhiều thành viên hơn.
+\newcommand{\DanhSachThanhVienBia}{
+  Trần Nguyễn Kim Hoàng -- 2311080 \\
+  Phan Châu Nguyên -- 2312376
+}
+
+% --- Dòng phụ trên bìa: tự động ẩn nếu để trống ---
+% Dùng etoolbox\ifdefempty thay cho \ifx...\empty, vì \newcommand tạo macro
+% \long nên \ifx với \empty luôn cho kết quả SAI.
+\newcommand{\BiaDeTaiPhu}{%
+  \ifdefempty{\TenDeTaiPhu}{}{\par\vspace{0.4cm}{\bfseries\large \TenDeTaiPhu}\par}%
+}
+\newcommand{\BiaGVHDPhu}{%
+  \ifdefempty{\GVHDPhu}{}{& \GVHDPhu \\}%
+}
+
+% ---------------------------------------------------------------
+%  2. MACRO SOẠN THẢO
+% ---------------------------------------------------------------
+
+% Tên riêng / thuật ngữ tiếng Anh in nghiêng
+\newcommand{\en}[1]{\textit{#1}}
+% Tên file / biến / code trong dòng
+\newcommand{\code}[1]{\texttt{#1}}
+% Ghi chú của sinh viên (in đỏ, nhớ xoá trước khi in)
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+% Chú thích ngắn dưới hình
+\newcommand{\nhanxet}[1]{\begin{quote}\itshape #1\end{quote}}
+% Ký hiệu đánh dấu cho bảng so sánh (dùng gói pifont đã nạp ở packages.tex)
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+
+% Ký hiệu toán hay dùng
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+% ---------------------------------------------------------------
+%  3. CẤU HÌNH CHUNG
+% ---------------------------------------------------------------
+
+% Ngày tháng tiếng Việt
+\def\VietnamDate{}
+
+% Khoảng cách mục lục
+\setlength{\cftbeforechapskip}{0.4em}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+
+% Kiểu chương: "CHƯƠNG 1. TIÊU ĐỀ"
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\centering}
+  {\MakeUppercase{\chaptername}~\thechapter.}
+  {0.6em}
+  {\Large\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection.}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape}{\thesubsubsection.}{0.6em}{}
+
+% Khoảng cách quanh đề mục có phần "minus" đủ lớn: khi các đề mục đứng liền
+% nhau (giai đoạn chưa viết nội dung), trang tự co lại thay vì bị
+% "Overfull \vbox" (chữ tràn xuống dưới lề dưới).
+\titlespacing*{\section}{0pt}{3.5ex plus 1ex minus 1.2ex}{2.3ex plus 0.4ex minus 1.2ex}
+\titlespacing*{\subsection}{0pt}{3.25ex plus 1ex minus 1ex}{1.5ex plus 0.3ex minus 0.9ex}
+\titlespacing*{\subsubsection}{0pt}{3.25ex plus 1ex minus 1ex}{1.5ex plus 0.3ex minus 0.9ex}
+
+% Đầu trang / chân trang
+% ---------------------------------------------------------------
+% Kiểu trang chung: thông tin trường ở đầu trang, tên báo cáo và số trang ở chân trang.
+\newcommand{\KieuTrangCoSo}{%
+  \fancyhf{}%
+  \fancyhead[L]{%
+    \IfFileExists{\Logo}{\raisebox{-0.5\baselineskip}{\includegraphics[height=0.9cm]{\Logo}}\hspace{0.35cm}}{}%
+    \begin{tabular}{@{}l@{}}
+      \small \TenTruongChanTrang\\
+      \small \TenKhoaChanTrang
+    \end{tabular}%
+  }%
+  \fancyfoot[L]{\small \TenBaoCaoChanTrang}%
+  \fancyfoot[R]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0.4pt}%
+}
+\pagestyle{fancy}
+\KieuTrangCoSo
+\fancypagestyle{plain}{\KieuTrangCoSo}
+\fancypagestyle{trangdau}{\KieuTrangCoSo}
+\fancypagestyle{btl}{\KieuTrangCoSo}
+
+% Tiêu đề mục lục / danh mục (dùng \hspace*{\fill} theo đúng cách của
+% tocloft để tránh overfull hbox khi căn giữa)
+\renewcommand{\cfttoctitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftaftertoctitle}{\hspace*{\fill}}
+\renewcommand{\cftloftitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftafterloftitle}{\hspace*{\fill}}
+\renewcommand{\cftlottitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftafterlottitle}{\hspace*{\fill}}
+
+% Nhãn hình / bảng tiếng Việt
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\lstlistingname}{Đoạn mã}
+\crefname{figure}{Hình}{Hình}
+\crefname{table}{Bảng}{Bảng}
+\crefname{equation}{Công thức}{Công thức}
+\crefname{chapter}{Chương}{Chương}
+\crefname{section}{Mục}{Mục}
+\crefname{lstlisting}{Đoạn mã}{Đoạn mã}
+\crefname{algocf}{Thuật toán}{Thuật toán}
+
+% Tài liệu tham khảo: cho phép ngắt dòng thoáng hơn (tránh overfull hbox
+% do URL/DOI dài)
+\AtBeginBibliography{\sloppy}
+
+% Tài liệu tham khảo: chuỗi tiếng Việt (biblatex không có sẵn vietnamese.lbx)
+% csquotes cũng không có kiểu trích dẫn cho tiếng Việt -> dùng kiểu tiếng Anh,
+% nếu không dấu ngoặc kép trong danh mục tài liệu sẽ hiện thành "?".
+% Lưu ý: KHÔNG dùng \DefineBibliographyStrings{vietnamese}{...} —
+% biblatex báo lỗi "Language 'vietnamese' not supported".
+\DeclareQuoteAlias{english}{vietnamese}
+
+\DefineBibliographyStrings{english}{
+  andothers = {và~nnk\adddot},
+  and       = {và},
+  references= {Tài liệu tham khảo},
+  in        = {trong},
+}
+\DeclareFieldFormat{url}{\mkbibacro{URL}\addcolon\space\url{#1}}
+\DeclareFieldFormat{doi}{\mkbibacro{DOI}\addcolon\space\href{https://doi.org/#1}{#1}}
+
+% Kiểu listings cho mã nguồn
+\definecolor{codegray}{gray}{0.95}
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codeblue}{rgb}{0,0,0.6}
+\definecolor{codepurple}{rgb}{0.5,0,0.5}
+\lstdefinestyle{vnstyle}{
+  backgroundcolor   = \color{codegray},
+  basicstyle        = \ttfamily\footnotesize,
+  keywordstyle      = \color{codeblue}\bfseries,
+  commentstyle      = \color{codegreen}\itshape,
+  stringstyle       = \color{codepurple},
+  numberstyle       = \tiny\color{gray},
+  numbers           = left,
+  numbersep         = 8pt,
+  breaklines        = true,
+  breakatwhitespace = true,
+  showstringspaces  = false,
+  frame             = single,
+  rulecolor         = \color{gray!50},
+  tabsize           = 2,
+  captionpos        = b,
+  xleftmargin       = 1.5em,
+}
+\lstset{style=vnstyle}
+
+% Thuật toán tiếng Việt
+\SetAlgorithmName{Thuật toán}{Thuật toán}{Danh sách thuật toán}
+\SetKwInput{KwVao}{Đầu vào}
+\SetKwInput{KwRa}{Đầu ra}
+\SetKw{KwTraVe}{trả về}
+\SetKw{KwVoi}{với}

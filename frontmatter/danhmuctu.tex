@@ -1,0 +1,55 @@
+% =====================================================================
+%  danhmuctu.tex — Mục lục, danh mục từ viết tắt, danh mục hình vẽ & bảng biểu
+% =====================================================================
+
+\clearpage
+\renewcommand{\contentsname}{Mục lục}
+\tableofcontents
+\thispagestyle{trangdau}
+
+% ---------------------------------------------------------------
+%  Danh mục từ viết tắt (sửa/bổ sung theo đồ án của bạn)
+% ---------------------------------------------------------------
+\clearpage
+\chapter*{Danh mục từ viết tắt}
+\addcontentsline{toc}{chapter}{Danh mục từ viết tắt}
+\thispagestyle{trangdau}
+
+\begin{center}
+\begin{tabular}{@{}p{3cm}>{\raggedright\arraybackslash}p{10.2cm}@{}}
+  \toprule
+  \textbf{Từ viết tắt} & \textbf{Diễn giải} \\
+  \midrule
+  CI/CD     & \en{Continuous Integration / Continuous Delivery} -- Tích hợp và chuyển giao liên tục \\
+  DNS       & \en{Domain Name System} -- Hệ thống phân giải tên miền \\
+  eBPF      & \en{extended Berkeley Packet Filter} -- Cơ chế mở rộng của nhân Linux cho phép chạy chương trình an toàn trong kernel \\
+  HTTP      & \en{Hypertext Transfer Protocol} -- Giao thức truyền siêu văn bản \\
+  kprobe    & \en{Kernel probe} -- Cơ chế gắn điểm theo dõi động vào hàm nhân Linux (dùng với eBPF) \\
+  Kubernetes& Nền tảng điều phối container (viết tắt khác: K8s) \\
+  LSM       & \en{Linux Security Module} -- Mô-đun bảo mật của nhân Linux \\
+  NIST      & \en{National Institute of Standards and Technology} -- Viện Tiêu chuẩn và Công nghệ Quốc gia Hoa Kỳ \\
+  OCI       & \en{Open Container Initiative} -- Chuẩn đóng gói và phân phối container \\
+  PID       & \en{Process Identifier} -- Mã định danh tiến trình \\
+  PoC       & \en{Proof of Concept} -- Bản thử nghiệm chứng minh tính khả thi \\
+  SBOM      & \en{Software Bill of Materials} -- Danh mục thành phần phần mềm \\
+  SHA       & \en{Secure Hash Algorithm} -- Thuật toán băm an toàn \\
+  SLSA      & \en{Supply-chain Levels for Software Artifacts} -- Khung chuẩn mức độ bảo đảm chuỗi cung ứng phần mềm \\
+  SSDF      & \en{Secure Software Development Framework} -- Khung phát triển phần mềm an toàn (NIST SP 800-218) \\
+  Tetragon  & Công cụ giám sát và thực thi bảo mật runtime dựa trên eBPF (Cilium Tetragon) \\
+  tracepoint& \en{Trace point} -- Điểm theo dõi có sẵn trong nhân Linux (dùng với eBPF) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+% ---------------------------------------------------------------
+%  Danh mục hình vẽ & bảng biểu
+% ---------------------------------------------------------------
+\clearpage
+\renewcommand{\listfigurename}{Danh mục hình vẽ}
+\listoffigures
+\thispagestyle{trangdau}
+
+\clearpage
+\renewcommand{\listtablename}{Danh mục bảng biểu}
+\listoftables
+\thispagestyle{trangdau}

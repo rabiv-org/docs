@@ -1,0 +1,111 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram id="h4-1" name="Hình 4.1 - Luồng end-to-end">
+    <mxGraphModel dx="1600" dy="660" grid="1" gridSize="20" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1580" pageHeight="580" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title_h4_1" value="Hình 4.1: Luồng hoạt động end-to-end qua năm chương trình" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=18;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1480" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Row 0: Orchestrator -->
+        <mxCell id="node_controller" value="&lt;b&gt;rabiv (Controller)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Điều phối phiên hữu hạn&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="660" y="80" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Row 1: CI & Artifact Pipeline -->
+        <mxCell id="node_ext_ci" value="&lt;b&gt;Nền tảng CI (GitLab)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Job metadata + ZIP&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="240" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_s1_fetch" value="&lt;b&gt;1. Thu thập CI (Fetch)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;rabiv-ingestor&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="240" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_s4_worker" value="&lt;b&gt;4. Xử lý cô lập (Worker)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;rabiv-ingestor (systemd)&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="660" y="240" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_s5_finalizer" value="&lt;b&gt;5. Kết xuất (Finalizer)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;ArtifactManifest + Index&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="240" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_store_decision" value="&lt;b&gt;Kho quyết định &amp;amp; Báo cáo&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Snapshot 0440&lt;/font&gt;" style="shape=cylinder3;size=10;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;spacingTop=10;fillColor=#ECFDF5;strokeColor=#10B981;fontColor=#064E3B;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="240" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Row 2: Kernel Runtime & Verification Pipeline -->
+        <mxCell id="node_ext_kernel" value="&lt;b&gt;Docker &amp;amp; Tetragon&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;Events + Container state&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="440" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_s2_capture" value="&lt;b&gt;2. Capture (root)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;rabiv-collector&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#78350F;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="440" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_s3_collector" value="&lt;b&gt;3. Xử lý runtime (Collector)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;EvidenceManifest&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;fontColor=#1E3A8A;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="660" y="440" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_s6_verifier" value="&lt;b&gt;6. Đánh giá (Verifier)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;rabiv-verifier + Policy&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#8B5CF6;fontColor=#4C1D95;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="980" y="440" width="200" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="node_s7_publisher" value="&lt;b&gt;7. Cổng phát hành&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size:10px;color:#64748B;&quot;&gt;rabiv-publisher (fail-closed)&lt;/font&gt;" style="rounded=1;arcSize=12;strokeWidth=1.5;shadow=0;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#10B981;fontColor=#064E3B;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="440" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="edge_ci_fetch" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_ext_ci" target="node_s1_fetch" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_kern_capture" value="Events" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_ext_kernel" target="node_s2_capture" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_fetch_worker" value="fetch-worker" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_s1_fetch" target="node_s4_worker" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_fetch_finalizer" value="fetch-finalizer" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_s1_fetch" target="node_s5_finalizer" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="200"/>
+              <mxPoint x="1080" y="200"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_fetch_collector" value="fetch-collector" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_s1_fetch" target="node_s3_collector" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="380"/>
+              <mxPoint x="760" y="380"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_capture_collector" value="capture" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_s2_capture" target="node_s3_collector" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_worker_finalizer" value="worker-result" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_s4_worker" target="node_s5_finalizer" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_collector_verifier" value="evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_s3_collector" target="node_s6_verifier" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_finalizer_verifier" value="artifacts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_s5_finalizer" target="node_s6_verifier" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_verifier_store" value="assessments /&lt;br/&gt;Decision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_s6_verifier" target="node_store_decision" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1250" y="480"/>
+              <mxPoint x="1250" y="280"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_store_publisher" value="Kiểm tra 9 bước" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_store_decision" target="node_s7_publisher" parent="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_controller_store" value="summary" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontSize=11;fontColor=#475569;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_controller" target="node_store_decision" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1420" y="120"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

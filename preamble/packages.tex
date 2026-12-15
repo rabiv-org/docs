@@ -1,0 +1,176 @@
+% =====================================================================
+%  packages.tex — Nạp gói, font, ngôn ngữ, định dạng trang
+%  Engine: LuaLaTeX (hoặc XeLaTeX)
+% =====================================================================
+
+% ---------- 1. FONT & NGÔN NGỮ ----------
+% Dự án BẮT BUỘC biên dịch bằng LuaLaTeX hoặc XeLaTeX (cần fontspec cho
+% tiếng Việt). Nếu nền tảng biên dịch bằng pdfLaTeX, báo lỗi rõ ràng ngay
+% thay vì đổ ra hàng loạt lỗi font khó hiểu.
+\usepackage{iftex}
+\ifPDFTeX
+  \PackageError{BaoCaoDoAn}%
+    {Phai bien dich bang LuaLaTeX hoac XeLaTeX, khong dung pdfLaTeX}%
+    {Prism: mo phan Compile/settings cua project, chon compiler = LuaLaTeX
+     (hoac XeLaTeX), roi bam Compile lai.\MessageBreak
+     Trong may: chay 'make pdf' (da cau hinh LuaLaTeX + Biber).}%
+\fi
+
+\usepackage{fontspec}           % dùng font OpenType/TrueType của hệ thống
+% babel tiếng Việt: TeX Live đầy đủ luôn có vietnamese.ldf; nếu nền tảng nào
+% thiếu thì vẫn biên dịch được (chỉ mất ngắt dòng/from nối tiếng Việt).
+\IfFileExists{vietnamese.ldf}
+  {\usepackage[vietnamese]{babel}}
+  {\usepackage[english]{babel}}
+
+% --- Chọn font: tự dò font đầu tiên CÓ trên hệ thống ---
+% Prism/Overleaf có thể KHÔNG cài Noto Serif -> nếu cứ đặt thẳng tên font thì
+% fontspec báo "font cannot be found" và build thất bại. Vì vậy luôn có
+% phương án dự phòng (Liberation = tương thích Times/Courier, TeX Gyre = luôn có).
+\IfFontExistsTF{Noto Serif}{%
+  \setmainfont{Noto Serif}%
+}{%
+  \IfFontExistsTF{Liberation Serif}{%
+    \setmainfont{Liberation Serif}%
+  }{%
+    \setmainfont{TeX Gyre Termes}%
+  }%
+}
+\IfFontExistsTF{Noto Sans}{%
+  \setsansfont{Noto Sans}%
+}{%
+  \IfFontExistsTF{Liberation Sans}{%
+    \setsansfont{Liberation Sans}%
+  }{%
+    \setsansfont{TeX Gyre Heros}%
+  }%
+}
+% Lưu ý: DejaVu Sans Mono KHÔNG có đủ dấu tiếng Việt (thiếu ố, ộ, ...).
+\IfFontExistsTF{Noto Sans Mono}{%
+  \setmonofont{Noto Sans Mono}[%
+    Scale          = 0.88,
+    ItalicFont     = Noto Sans Mono,        % Noto Sans Mono không có bản nghiêng
+    BoldItalicFont = Noto Sans Mono Bold    % -> dùng luôn bản đứng
+  ]%
+}{%
+  \IfFontExistsTF{Liberation Mono}{%
+    \setmonofont{Liberation Mono}[Scale=0.88]%
+  }{%
+    \setmonofont{TeX Gyre Cursor}[Scale=0.88]%
+  }%
+}
+
+% Muốn CHỐT một font cố định thì bỏ khối tự dò trên và dùng:
+%   \setmainfont{Noto Serif}   \setsansfont{Noto Sans}   \setmonofont{Noto Sans Mono}
+% Muốn dùng font MS Word trên Linux: cài fonts-crosextra-carlito / caladea
+% hoặc copy Times New Roman vào ~/.fonts
+
+% ---------- 2. TOÁN HỌC ----------
+\usepackage{etoolbox}        % \ifdefempty, \ifstrempty — kiểm tra giá trị rỗng
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{unicode-math}                 % ký hiệu toán theo chuẩn Unicode
+\setmathfont{Latin Modern Math}[Scale=MatchUppercase]
+% Nếu muốn toán dáng Times:  \setmathfont{TeX Gyre Termes Math}
+% Lưu ý: KHÔNG nạp amssymb khi đã dùng unicode-math.
+
+% ---------- 3. ĐỊNH DẠNG TRANG ----------
+\usepackage[
+  paperwidth  = 210mm, paperheight = 297mm,
+  top     = 2.5cm, bottom = 2.5cm,
+  left    = 3.5cm, right  = 2.0cm,
+  headheight = 30pt,             % đủ cho đầu trang 2 dòng (trang 2)
+  footskip = 1.2cm
+]{geometry}
+\usepackage{setspace}
+\onehalfspacing                  % giãn dòng 1.5 (chuẩn đồ án VN)
+\usepackage{indentfirst}         % thụt đầu dòng cả đoạn đầu mục
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{0.2em}
+
+% Vi chỉnh khoảng cách chữ/khoảng trắng -> giảm overfull hbox
+\usepackage{microtype}
+\tolerance       = 1500
+\emergencystretch = 2em
+
+% ---------- 4. TIÊU ĐỀ MỤC & ĐẦU TRANG ----------
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+
+% ---------- 5. HÌNH ẢNH, BẢNG BIỂU ----------
+\usepackage{graphicx}
+% Tìm ảnh theo nhiều gốc khác nhau: chạy được cả khi build từ thư mục gốc
+% (máy, Overleaf) lẫn khi nền tảng phân giải đường dẫn theo file đang soạn
+% (Prism: file trong frontmatter/ gọi ảnh nằm ở images/ của gốc dự án).
+\graphicspath{{./}{images/}{../images/}}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{makecell}
+\usepackage{rotating}
+\usepackage{pdflscape}
+\usepackage{pifont}             % \cmark, \xmark cho bảng so sánh
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=*}
+\setlist[itemize,1]{label=\textbullet}
+
+% ---------- 6. VẼ HÌNH ----------
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, backgrounds, calc, patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{statistics, groupplots}
+
+% ---------- 7. MÃ NGUỒN & THUẬT TOÁN ----------
+\usepackage{listings}
+\usepackage[ruled, vlined, linesnumbered]{algorithm2e}
+
+% ---------- 8. LIÊN KẾT & THAM CHIẾU ----------
+% Kiểu số [1], [2] theo thứ tự trích dẫn — phổ biến trong báo cáo VN.
+% Muốn kiểu tác giả-năm:  style=authoryear-comp
+\usepackage[
+  backend    = biber,
+  style      = numeric-comp,
+  sorting    = none,
+  maxbibnames= 99,
+  maxcitenames = 2,
+  giveninits = false,
+  doi        = true,
+  url        = true,
+  urldate    = long
+]{biblatex}
+\usepackage{csquotes}
+\usepackage{siunitx}
+\usepackage{xurl}
+
+\usepackage[
+  unicode,
+  colorlinks = true,
+  linkcolor  = black,
+  citecolor  = blue!70!black,
+  urlcolor   = blue!70!black,
+  filecolor  = black,
+  bookmarksnumbered = true,
+  pdfstartview = FitH
+]{hyperref}
+\usepackage{lastpage}            % \pageref{LastPage} cho chân trang "Trang x/y"
+\usepackage{bookmark}
+\usepackage{cleveref}            % \cref, \Cref
+
+% ---------- 9. TÀI LIỆU THAM KHẢO ----------
+\addbibresource{refs.bib}
+\addbibresource{refs-chuan.bib}   % NIST SSDF, SLSA, in-toto, Sigstore, Syft, Tetragon, eBPF
+
+% ---------- 10. MÃ NGUỒN (minted — tuỳ chọn) ----------
+% minted đẹp hơn listings nhưng cần biên dịch với -shell-escape và
+% gói python3-pygments. Muốn dùng: bỏ comment 2 dòng dưới + thêm
+% "-shell-escape" vào args của latexmk trong .vscode/settings.json.
+% \usepackage{minted}
+% \setminted{fontsize=\small, breaklines=true, frame=single}

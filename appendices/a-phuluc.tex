@@ -1,0 +1,99 @@
+% !TeX root = ../main.tex
+% !TeX program = lualatex
+% =====================================================================
+%  Phụ lục A
+% =====================================================================
+\chapter{Ví dụ và hướng dẫn sử dụng mẫu LaTeX này}
+\label{apx:huongdan}
+
+\section{Cấu trúc dự án}
+\label{apx:cautruc}
+
+\begin{lstlisting}[language=bash, caption={Cây thư mục dự án}, label={lst:tree}]
+report/
+|-- main.tex                 # file gốc, biên dich file nay
+|-- preamble/
+|   |-- packages.tex         # nap goi, font, dinh dang trang
+|   `-- commands.tex         # thong tin do an + macro
+|-- frontmatter/
+|   |-- titlepage.tex        # bia chinh + bia phu
+|   |-- loicamon.tex
+|   |-- tomtat.tex
+|   `-- danhmuctu.tex        # muc luc, danh muc hinh/bang/ky hieu
+|-- chapters/                # noi dung cac chuong
+|-- appendices/              # phu luc
+|-- images/                  # hinh anh
+|-- refs.bib                 # tai lieu tham khao
+|-- build/                   # ket qua bien dich (tu dong tao)
+|-- Makefile
+`-- .vscode/                 # cau hinh VS Code
+\end{lstlisting}
+
+\section{Lệnh thường dùng}
+\label{apx:lenh}
+
+\begin{table}[H]
+  \centering
+  \caption{Các lệnh biên dịch thường dùng}
+  \label{tab:lenh}
+  \begin{tabular}{@{}lp{9.5cm}@{}}
+    \toprule
+    \textbf{Lệnh} & \textbf{Mô tả} \\
+    \midrule
+    \code{make}          & Biên dịch ra \code{build/main.pdf} \\
+    \code{make watch}    & Tự động biên dịch lại mỗi khi lưu file \\
+    \code{make clean}    & Xoá file tạm, giữ PDF \\
+    \code{make distclean}& Xoá toàn bộ kết quả biên dịch, kể cả PDF \\
+    \code{make wordcount}& Đếm số từ của báo cáo \\
+    \code{make check}    & Kiểm tra lỗi cú pháp LaTeX bằng \code{chktex} \\
+    \code{make view}     & Biên dịch và mở PDF \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Chèn hình, bảng, công thức}
+\label{apx:vidu}
+
+\noindent\textbf{Chèn hình:}
+\begin{lstlisting}[language={[LaTeX]TeX}, caption={Cách chèn hình ảnh}]
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/ten-anh.png}
+  \caption{Chu thich hinh}
+  \label{fig:nhan}
+\end{figure}
+
+% Tham chieu: xem \cref{fig:nhan}
+\end{lstlisting}
+
+\noindent\textbf{Chèn bảng:} xem \cref{tab:so-sanh} và \cref{tab:thongso}.
+
+\noindent\textbf{Chèn công thức:} xem \cref{eq:ham-muc-tieu} và
+\cref{eq:cap-nhat}.
+
+\noindent\textbf{Trích dẫn:} dùng \verb|\cite{key}| cho dạng \cite{knuth1984texbook},
+hoặc \verb|\parencite{key}| cho dạng \parencite{lecun2015deep}.
+
+\section{Khắc phục lỗi thường gặp}
+\label{apx:loi}
+
+\begin{table}[H]
+  \centering
+  \caption{Một số lỗi thường gặp và cách xử lý}
+  \label{tab:loi}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    \textbf{Lỗi} & \textbf{Cách xử lý} \\
+    \midrule
+    \code{Font ... not found} & Kiểm tra font đã cài: \code{fc-list :lang=vi};
+      đổi tên font trong \code{preamble/packages.tex} \\
+    \code{Undefined citation} & Chạy lại Biber: \code{make} (latexmk tự chạy
+      đủ 4 lượt) hoặc dùng recipe \en{LuaLaTeX + Biber (thủ công)} \\
+    Lỗi dấu tiếng Việt & Phải biên dịch bằng LuaLaTeX hoặc XeLaTeX, không
+      dùng pdfLaTeX \\
+    \code{File `...' not found} & Kiểm tra đường dẫn tương đối tính từ
+      thư mục gốc của dự án \\
+    Mục lục sai số trang & Chạy biên dịch thêm một lượt (latexmk tự xử lý) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

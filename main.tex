@@ -1,0 +1,59 @@
+
+% !TeX program = lualatex
+% !TEX TS-program = lualatex
+% !TEX program = lualatex
+% !TeX encoding = UTF-8
+% !TeX root = main.tex
+% ---------------------------------------------------------------------
+%  FILE GỐC — biên dịch file này.
+%  Engine: LuaLaTeX (hoặc XeLaTeX). KHÔNG dùng pdfLaTeX (lỗi font tiếng Việt).
+%  Trên Prism (prism.openai.com): mở main.tex, chọn compiler = LuaLaTeX
+%  trong phần cài đặt project rồi bấm Compile. File .latexmkrc đi kèm đã tự
+%  ép LuaLaTeX và tự chạy Biber cho mục lục / tài liệu tham khảo.
+% ---------------------------------------------------------------------
+\documentclass[12pt, a4paper, oneside]{report}
+
+\input{preamble/packages}   % gói, font, ngôn ngữ, định dạng trang
+\input{preamble/commands}   % thông tin đồ án + macro tự định nghĩa
+
+\begin{document}
+
+
+\pagenumbering{roman}
+\pagestyle{trangdau}
+\addtocontents{toc}{\protect\cftpagenumbersoff{chapter}}
+
+\input{frontmatter/titlepage}     % trang 1 — bìa chính
+\input{frontmatter/thanhvien}     % trang 2 — danh sách thành viên + nhận xét GV
+% \input{frontmatter/loicamdoan}    % lời cam đoan
+\input{frontmatter/loicamon}      % lời cảm ơn
+% '\input{frontmatter/tomtat}        % tóm tắt (tiếng Việt) + Abstract (tiếng Anh)
+\input{frontmatter/danhmuctu}     % mục lục, từ viết tắt, danh mục hình vẽ/bảng biểu
+
+% =====================================================================
+%  PHẦN THÂN — đánh số 1, 2, 3... bắt đầu từ Chương 1
+% =====================================================================
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+\addtocontents{toc}{\protect\cftpagenumberson{chapter}}
+
+\input{chapters/01-gioithieu}     % Chương 1 — Mở đầu
+\input{chapters/02-coso}          % Chương 2 — Cơ sở lý thuyết và tổng quan công nghệ
+\input{chapters/03-mohinhdehoa}   % Chương 3 — Mô hình hóa đe dọa và yêu cầu hệ thống
+\input{chapters/04-thietke}       % Chương 4 — Thiết kế hệ thống và đề xuất mô hình
+\input{chapters/05-hienthi}       % Chương 5 — Hiện thực và kết quả thực nghiệm ban đầu
+\input{chapters/06-ketluan}       % Chương 6 — Kết luận và kế hoạch cho giai đoạn 2
+
+% =====================================================================
+%  TÀI LIỆU THAM KHẢO
+% =====================================================================
+\clearpage
+\printbibliography[heading=bibintoc, title={Tài liệu tham khảo}]
+
+
+% \clearpage
+% \appendix
+% \input{appendices/a-phuluc}
+
+\end{document}

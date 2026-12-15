@@ -1,0 +1,35 @@
+% =====================================================================
+%  thanhvien.tex — Trang 2: Danh sách thành viên + Nhận xét của giảng viên
+%  Dữ liệu thành viên khai báo trong preamble/commands.tex (mục 1b).
+% =====================================================================
+\clearpage
+% Môi trường titlepage của trang bìa tự đặt lại số trang về 1 ->
+% đặt lại thành 2 để trang này mang số ii.
+\setcounter{page}{2}
+\thispagestyle{btl}
+
+\begin{center}
+  {\bfseries\large DANH SÁCH THÀNH VIÊN:}
+\end{center}
+
+\vspace{0.5cm}
+
+{\renewcommand{\arraystretch}{1.5}%
+\setlength{\tabcolsep}{4pt}%
+\noindent
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.1cm}|%
+                             >{\centering\arraybackslash}p{2.4cm}|%
+                             >{\centering\arraybackslash}p{3.2cm}|%
+                             >{\raggedright\arraybackslash}X|%
+                             >{\centering\arraybackslash}p{1.5cm}|}
+  \hline
+  \textbf{STT} & \textbf{MSSV} & \textbf{Họ và Tên thành viên} &
+  \textbf{Nhiệm vụ phân công} & \textbf{Tiến độ} \\
+  \hline
+  \DanhSachThanhVien
+\end{tabularx}}
+
+\vspace{1.3cm}
+
+
+\vspace{0.5cm}

@@ -1,0 +1,103 @@
+% =====================================================================
+%  refs.bib — Tài liệu tham khảo cốt lõi (BibLaTeX, biên dịch bằng Biber)
+%  Định dạng trích dẫn trong bài: \cite{key} hoặc \parencite{key}
+% =====================================================================
+
+% ---------- Thống kê và tấn công chuỗi cung ứng phần mềm ----------
+@techreport{sonatype2024,
+  author      = {{Sonatype}},
+  title       = {State of the Software Supply Chain Report},
+  institution = {Sonatype Inc.},
+  year        = {2024},
+  note        = {Accessed: 2026-10-15}
+}
+
+@article{thompson1984trusting,
+  author  = {Thompson, Ken},
+  title   = {Reflections on Trusting Trust},
+  journal = {Communications of the ACM},
+  volume  = {27},
+  number  = {8},
+  pages   = {761--763},
+  year    = {1984},
+  doi     = {10.1145/358198.358210}
+}
+
+@misc{birsan2021dependency,
+  author       = {Birsan, Alex},
+  title        = {Dependency Confusion: How {I} Hacked into {Apple}, {Microsoft}, and Dozens of Other Tech Companies},
+  year         = {2021},
+  howpublished = {\url{https://medium.com/@alex.birsan/dependency-confusion-4a5d60fec610}}
+}
+
+@inproceedings{ohm2020backstabber,
+  author    = {Ohm, Marc and Plate, Henrik and Sykosch, Arnold and Meier, Michael},
+  title     = {Backstabber's Knife Collection: A Review of Open Source Software Supply Chain Attacks},
+  booktitle = {Proceedings of the 17th Conference on Detection of Intrusions and Malware \& Vulnerability Assessment (DIMVA)},
+  pages     = {23--43},
+  year      = {2020},
+  doi       = {10.1007/978-3-030-52683-2_2}
+}
+
+@inproceedings{ladisa2023sok,
+  author    = {Ladisa, Piergiorgio and Plate, Henrik and Martinez, Matias and Barais, Olivier},
+  title     = {SoK: Taxonomy of Attacks on Open-Source Software Supply Chains},
+  booktitle = {Proceedings of the IEEE Symposium on Security and Privacy (S\&P)},
+  pages     = {1509--1526},
+  year      = {2023},
+  doi       = {10.1109/SP46215.2023.10179334}
+}
+
+% ---------- Đồ thị provenance và giám sát eBPF ----------
+@inproceedings{king2003backtracking,
+  author    = {King, Samuel T. and Chen, Peter M.},
+  title     = {Backtracking Intrusions},
+  booktitle = {Proceedings of the 19th ACM Symposium on Operating Systems Principles (SOSP)},
+  pages     = {223--236},
+  year      = {2003},
+  doi       = {10.1145/945445.945467}
+}
+
+@book{gregg2019bpf,
+  author    = {Gregg, Brendan},
+  title     = {BPF Performance Tools: Linux System and Application Observability},
+  publisher = {Addison-Wesley Professional},
+  year      = {2019},
+  isbn      = {978-0136554820}
+}
+
+@inproceedings{singh2020ebpf,
+  author    = {Singh, KP},
+  title     = {BPF {LSM}: A New Security Module for the Linux Kernel},
+  booktitle = {Linux Security Summit (LSS)},
+  year      = {2020}
+}
+
+% ---------- Công cụ runtime & toàn vẹn quá trình build ----------
+@misc{witness2024,
+  author       = {{in-toto Project}},
+  title        = {Witness: A Pluggable Framework for Software Supply Chain Risk Management},
+  year         = {2024},
+  howpublished = {\url{https://github.com/in-toto/witness}}
+}
+
+@misc{hardenrunner2024,
+  author       = {{StepSecurity}},
+  title        = {Harden-Runner: CI/CD Security Agent for GitHub Actions Runners},
+  year         = {2024},
+  howpublished = {\url{https://github.com/step-security/harden-runner}}
+}
+
+@misc{falco2024,
+  author       = {{The Falco Authors}},
+  title        = {Falco: Cloud Native Runtime Security},
+  year         = {2024},
+  howpublished = {\url{https://falco.org/}}
+}
+
+@misc{tracee2024,
+  author       = {{Aqua Security}},
+  title        = {Tracee: Linux Runtime Security and Forensics using eBPF},
+  year         = {2024},
+  howpublished = {\url{https://github.com/aquasecurity/tracee}}
+}
