@@ -11,11 +11,17 @@
 
 \subsection{GitLab CI/CD và GitLab Runner}
 \label{subsec:gitlab-cicd}
-% TODO: Bổ sung mô tả chi tiết GitLab CI/CD và GitLab Runner; tham chiếu phạm vi CI đã nêu ở Chương 1 và Mục 2.1.
+
+Kế thừa mô hình quy trình CI/CD đã trình bày ở Chương~\ref{ch:cosolythuyet}, GitLab CI/CD là nền tảng tự động hóa tích hợp trực tiếp với kho mã nguồn Git, cho phép định nghĩa các giai đoạn (\texttt{stage}) và tác vụ (\texttt{job}) của pipeline thông qua tệp cấu hình \texttt{.gitlab-ci.yml}. Khi có sự kiện đẩy mã nguồn hoặc tạo phiên bản phát hành, máy chủ GitLab khởi tạo pipeline, điều phối job tới tác nhân thực thi và cung cấp metadata liên quan (như định danh pipeline, job, commit, nhánh và danh sách artifact) thông qua giao diện API.
+
+GitLab Runner là thành phần đảm nhiệm việc thực thi job, có thể triển khai tự quản trị trên máy chủ Linux và hỗ trợ nhiều loại executor khác nhau. Với Docker executor, mỗi job được cấp phát một container độc lập từ image chỉ định trong cấu hình pipeline để tải mã nguồn, chạy lệnh biên dịch, tải artifact kết quả về máy chủ GitLab và hủy container ngay sau khi hoàn tất. Mô hình tự quản trị kết hợp Docker executor giúp kiểm soát trực tiếp máy chủ chạy build, đồng thời cung cấp ngữ cảnh rõ ràng của từng job phục vụ theo dõi và kiểm chứng quá trình thực thi.
 
 \subsection{Docker}
 \label{subsec:docker}
-% TODO: Bổ sung mô tả chi tiết Docker Engine, Docker API và vòng đời container; cơ sở lý thuyết container đã trình bày ở Mục 2.3.
+
+Trên nền tảng các cơ chế cô lập của nhân Linux đã phân tích ở Chương~\ref{ch:cosolythuyet}, Docker đảm nhiệm vai trò quản lý image và vòng đời container cho môi trường thực thi build. Thành phần trung tâm Docker Engine vận hành theo mô hình client--server, gồm tiến trình nền Docker daemon (\texttt{dockerd}), tầng runtime tạo và quản lý tiến trình container (\texttt{containerd} và \texttt{runc}) cùng giao diện lập trình Docker API.
+
+Trong quy trình build, Docker đóng gói môi trường biên dịch thành các container image nhất quán và điều khiển trọn vẹn vòng đời container của từng job từ khởi tạo, thực thi, giám sát trạng thái đến dọn dẹp tài nguyên. Thông qua Docker API và các nhãn metadata gắn trên container (gồm định danh container, image, thời điểm khởi chạy và thông tin do runner cung cấp), các thành phần giám sát bên ngoài có thể truy vấn và đối chiếu container đang chạy với build job tương ứng mà không cần can thiệp vào bên trong tiến trình biên dịch.
 
 \section{Công nghệ giám sát runtime}
 \label{sec:congnghe-runtime}
@@ -24,23 +30,23 @@
 \label{subsec:ebpf}
 \label{subsec:linux-ebpf-overview}
 
-\textbf{eBPF (Extended Berkeley Packet Filter)} cho phép thực thi các chương trình tùy chỉnh trong môi trường cô lập ngay bên trong nhân Linux mà không cần sửa mã nguồn nhân hay nạp mô-đun nhân truyền thống (LKM) \cite{gregg2019bpf}. Quy trình nạp và thực thi eBPF bảo đảm an toàn lẫn hiệu năng thông qua bốn thành phần: (1) mã nguồn (C/Rust giới hạn) biên dịch thành mã byte eBPF và nạp qua syscall \texttt{bpf()}; (2) \textbf{eBPF Verifier} phân tích tĩnh đồ thị luồng điều khiển để bảo đảm chương trình luôn kết thúc, không truy cập bộ nhớ trái phép và không gây \textit{kernel panic}; (3) \textbf{JIT Compiler} dịch mã byte sang mã máy gốc của CPU; và (4) \textbf{eBPF Maps} cùng \textbf{BPF Ring Buffer} chia sẻ trạng thái và đẩy sự kiện ra User Space với chi phí chuyển ngữ cảnh tối thiểu.
+eBPF (\textit{Extended Berkeley Packet Filter}) là công nghệ của nhân Linux cho phép thực thi các chương trình tùy chỉnh ngay trong kernel space mà không cần sửa mã nguồn nhân hay nạp mô-đun nhân truyền thống \cite{gregg2019bpf}. Kiến trúc nạp và thực thi eBPF bảo đảm đồng thời tính an toàn và hiệu năng thông qua bốn thành phần chính: (1) mã nguồn được biên dịch thành mã byte eBPF và nạp vào nhân qua system call \texttt{bpf()}; (2) eBPF Verifier phân tích tĩnh đồ thị luồng điều khiển và truy cập bộ nhớ để bảo đảm chương trình luôn kết thúc an toàn và không làm treo nhân; (3) JIT Compiler biên dịch mã byte sang mã máy gốc của CPU; và (4) eBPF Maps cùng BPF Ring Buffer giúp lưu trữ trạng thái trong nhân và truyền sự kiện lên user space với chi phí thấp.
 
-Chương trình eBPF vận hành hướng sự kiện khi luồng nhân đi qua ba cơ chế neo (\textit{hooks}) chính — \textbf{Tracepoints}, \textbf{Kprobes/Kretprobes} (hỗ trợ đa phiên bản nhân qua BTF/CO-RE) và \textbf{LSM Hooks} (KRSI từ Linux 5.7 \cite{singh2020ebpf}) — được đối chiếu ở Bảng~\ref{tab:ebpf-hooks-comparison}. Nhờ độ an toàn được kiểm chứng bởi Verifier và chi phí thực thi thấp, eBPF đặc biệt phù hợp để giám sát các build runner ngắn hạn.
+Chương trình eBPF hoạt động theo cơ chế hướng sự kiện tại ba nhóm điểm neo phổ biến trong nhân Linux — Tracepoints, Kprobes/Kretprobes và LSM Hooks (Bảng~\ref{tab:ebpf-hooks-comparison}). Nhờ độ an toàn được kiểm chứng trước khi nạp, chi phí thực thi thấp và khả năng quan sát trực tiếp từ kernel space, eBPF phù hợp cho việc giám sát các môi trường build ngắn hạn.
 
 \begin{table}[htbp]
 \centering
-\caption{So sánh các cơ chế gắn kết sự kiện (Hook Mechanisms) phổ biến của Linux eBPF.}
+\caption{So sánh các nhóm điểm neo sự kiện phổ biến của Linux eBPF.}
 \label{tab:ebpf-hooks-comparison}
 \renewcommand{\arraystretch}{1.35}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{|p{2.6cm}|p{3.8cm}|p{3.6cm}|p{4.0cm}|}
 \hline
 \textbf{Tiêu chí} & \textbf{Tracepoints} & \textbf{Kprobes / Kretprobes} & \textbf{LSM Hooks (BPF LSM)} \\ \hline
-\textbf{Bản chất kỹ thuật} & Điểm neo tĩnh được lập trình sẵn trong mã nguồn nhân. & Chèn điểm ngắt động vào địa chỉ hàm nhân bất kỳ. & Điểm kiểm tra bảo mật chuẩn hóa của khung LSM. \\ \hline
-\textbf{Tính ổn định ABI} & Cao, ít thay đổi giữa các phiên bản nhân. & Trung bình, phụ thuộc chữ ký hàm nội bộ (cần BTF/CO-RE). & Cao, giao diện trừu tượng hóa đối tượng nhân ổn định. \\ \hline
-\textbf{Phạm vi bao phủ} & Giới hạn ở các sự kiện nhân đã định nghĩa sẵn. & Rộng nhất, bao phủ gần như toàn bộ hàm trong nhân. & Tập trung vào các thao tác nhạy cảm về an ninh (tệp, tiến trình, mạng). \\ \hline
-\textbf{Khả năng ngăn chặn} & Chủ yếu phục vụ quan sát (observability). & Quan sát sâu; khả năng chặn hạn chế và dễ gặp rủi ro. & Hỗ trợ chặn đồng bộ an toàn, tránh lỗ hổng TOCTOU. \\ \hline
+Bản chất kỹ thuật & Điểm neo tĩnh được định nghĩa sẵn trong mã nguồn nhân. & Chèn điểm ngắt động vào địa chỉ hàm nhân bất kỳ. & Điểm kiểm tra bảo mật chuẩn hóa của khung LSM. \\ \hline
+Tính ổn định ABI & Cao, ít thay đổi giữa các phiên bản nhân. & Trung bình, phụ thuộc chữ ký hàm nội bộ (cần BTF/CO-RE). & Cao, giao diện trừu tượng hóa đối tượng nhân ổn định. \\ \hline
+Phạm vi bao phủ & Giới hạn ở các sự kiện nhân đã định nghĩa sẵn. & Rộng nhất, bao phủ gần như toàn bộ hàm trong nhân. & Tập trung vào các thao tác nhạy cảm về an ninh (tệp, tiến trình, mạng). \\ \hline
+Khả năng ngăn chặn & Chủ yếu phục vụ quan sát. & Quan sát sâu; khả năng chặn hạn chế và dễ gặp rủi ro. & Hỗ trợ chặn đồng bộ an toàn, tránh lỗ hổng TOCTOU. \\ \hline
 \end{tabular}
 \end{table}
 
@@ -48,16 +54,14 @@ Chương trình eBPF vận hành hướng sự kiện khi luồng nhân đi qua 
 \label{subsec:tetragon}
 \label{subsec:cilium-tetragon}
 
-\textbf{Cilium Tetragon} (dự án thuộc CNCF) là nền tảng quan sát an ninh và thực thi chính sách thời gian thực trên nền Linux eBPF \cite{tetragon2023}. Khác với \texttt{auditd} đẩy toàn bộ nhật ký thô lên User Space, Tetragon thực hiện lọc sự kiện và duy trì trạng thái tiến trình ngay trong nhân qua hai tầng phối hợp:
+Cilium Tetragon (dự án thuộc CNCF) là nền tảng quan sát an ninh và thực thi chính sách thời gian thực xây dựng trên Linux eBPF \cite{tetragon2023}. Thay vì đẩy toàn bộ nhật ký thô lên user space để xử lý hậu kỳ, Tetragon thực hiện lọc sự kiện và duy trì trạng thái tiến trình ngay trong nhân thông qua hai tầng phối hợp:
+
 \begin{enumerate}
-    \item \textbf{Tầng cảm biến trong nhân (In-Kernel eBPF Sensors \& Maps):} Theo dõi vòng đời tiến trình (\texttt{process\_exec}, \texttt{process\_exit}), tương tác tệp qua VFS/LSM (như \texttt{security\_file\_permission}) và kết nối ngăn xếp mạng (\texttt{tcp\_connect}), đồng thời lưu sẵn định danh thực thi bền vững (\texttt{exec\_id}), tiến trình cha (\texttt{parent\_exec\_id}) và ngữ cảnh \texttt{cgroup} trong \textit{eBPF Maps} để tránh đứt phả hệ khi tiến trình trung gian kết thúc sớm.
-    \item \textbf{Tầng Tetragon Agent ở User Space:} Nạp cấu hình \texttt{TracingPolicy} (đặc tả YAML định nghĩa điểm hook, bộ lọc trong nhân và hành động ở chế độ quan sát \texttt{Post} hoặc ngăn chặn đồng bộ \texttt{Sigkill}/\texttt{Override}), tiếp nhận sự kiện qua \textit{BPF Ring Buffer}, gắn siêu dữ liệu container và xuất luồng JSON có cấu trúc.
+    \item \textbf{Tầng cảm biến trong nhân:} sử dụng các chương trình eBPF và eBPF Maps để theo dõi vòng đời tiến trình, thao tác tệp và kết nối mạng trực tiếp ở kernel space. Tetragon duy trì định danh thực thi duy nhất cho từng tiến trình, quan hệ cha--con và ngữ cảnh \texttt{cgroup}/container ngay trong nhân, giúp bảo toàn process lineage ngay cả khi các tiến trình ngắn hạn kết thúc nhanh.
+    \item \textbf{Tầng agent ở user space:} nạp cấu hình \texttt{TracingPolicy} dạng YAML để đặc tả điểm neo cần giám sát, bộ lọc trong nhân và hành động tương ứng (ghi nhận sự kiện hoặc ngăn chặn đồng bộ qua LSM), sau đó tiếp nhận sự kiện từ BPF Ring Buffer, bổ sung metadata container và xuất luồng dữ liệu JSON có cấu trúc.
 \end{enumerate}
 
-\subsubsection*{Giới hạn phạm vi sử dụng trong đồ án}
-Cần phân biệt rõ giữa năng lực đầy đủ của Tetragon và phần mà đồ án thực sự tiêu thụ. Tetragon là một dịch vụ đặc quyền độc lập do quản trị viên vận hành; RABIV \textbf{không} cài đặt, không sửa đổi và không quản lý \texttt{TracingPolicy} của nó (và không sử dụng chế độ chặn đồng bộ \texttt{Sigkill}/\texttt{Override}). Ở chế độ thu thập thủ công (\texttt{rabiv-collector capture}), hệ thống đọc luồng xuất native JSON của Tetragon qua file descriptor đã mở sẵn (số hiệu $\geq 3$); còn ở chế độ thu thập theo phiên giám sát (\texttt{capture-session}), tiến trình thu thập đặc quyền khởi chạy trực tiếp lệnh \texttt{tetra getevents} để đọc luồng JSON từ daemon Tetragon trong khung thời gian phiên.
-
-Tương ứng với lựa chọn đó, bộ chuyển đổi chỉ chuẩn hóa một tập sự kiện hữu hạn: \texttt{process\_exec}, \texttt{process\_exit}, \texttt{security\_file\_permission} (khi mặt nạ quyền có cờ ghi), \texttt{tcp\_connect} và bản ghi báo mất mát \texttt{rate\_limit\_info}. Mọi loại sự kiện khác được giữ ở trạng thái \texttt{UNSUPPORTED} thay vì suy diễn thành kết luận an toàn hay vi phạm.
+Trong hạ tầng giám sát môi trường build, Tetragon đóng vai trò cảm biến tầng nhân độc lập cung cấp luồng sự kiện runtime có cấu trúc gắn ngữ cảnh container, đồng thời tạo nền tảng mở rộng sang cơ chế ngăn chặn đồng bộ khi cần thiết.
 
 \section{Công nghệ xác minh chuỗi cung ứng phần mềm}
 \label{sec:congnghe-xacminh}
@@ -65,128 +69,106 @@ Tương ứng với lựa chọn đó, bộ chuyển đổi chỉ chuẩn hóa m
 \subsection{Syft}
 \label{subsec:syft}
 
-Trong hệ sinh thái công cụ chuỗi cung ứng phần mềm, \textbf{Syft} \cite{syft2023} (Anchore) là công cụ nguồn mở phục vụ trích xuất SBOM từ hệ thống tệp, kho lưu trữ hoặc image container, hỗ trợ xuất theo định dạng chuẩn SPDX, CycloneDX và định dạng chi tiết \texttt{syft-json} (đã nêu về mặt khái niệm ở mục~\ref{subsec:sbom}). Trong phạm vi đồ án, Syft được vận hành bên trong môi trường cô lập của Worker để sinh SBOM định dạng \texttt{syft-json} cho kho lưu trữ artifact phục vụ bước đối chiếu thành phần.
-% TODO: Bổ sung chi tiết cơ chế quét cataloger và cấu trúc đầu ra syft-json của Syft.
+Kế thừa khái niệm SBOM ở mục~\ref{subsec:sbom}, Syft \cite{syft2023} là công cụ mã nguồn mở do Anchore phát triển nhằm trích xuất danh mục thành phần phần mềm từ nhiều nguồn đầu vào như thư mục hệ thống tệp, tệp nén đóng gói và container image.
+
+Syft vận hành dựa trên tập các cataloger chuyên biệt cho từng hệ sinh thái ngôn ngữ và trình quản lý gói (như Go, Node.js, Python, Java và các gói hệ điều hành Linux). Các cataloger phân tích tệp khai báo dependencies, lockfile và metadata của tệp nhị phân để tổng hợp tên thành phần, phiên bản, giấy phép cùng định danh gói chuẩn hóa, rồi xuất kết quả theo các định dạng chuẩn SPDX, CycloneDX hoặc JSON có cấu trúc. Trong quy trình xác minh build, Syft đảm nhiệm vai trò tự động sinh SBOM cho sản phẩm đầu ra phục vụ đối chiếu thành phần và đánh giá rủi ro chuỗi cung ứng.
 
 \subsection{in-toto}
 \label{subsec:in-toto}
 
-\textbf{in-toto} \cite{torres2019intoto} (dự án tốt nghiệp của CNCF) cung cấp mô hình xác minh tính toàn vẹn đầu-cuối cho toàn bộ chuỗi bước phát triển dựa trên hai siêu dữ liệu mật mã:
+in-toto \cite{torres2019intoto} cung cấp khung chuẩn xác minh tính toàn vẹn xuyên suốt các bước phát triển và phát hành phần mềm dựa trên hai loại metadata mật mã:
+
 \begin{enumerate}
-    \item \textbf{Layout:} Bản thiết kế do chủ dự án ký số, quy định danh sách bước bắt buộc (\texttt{checkout}, \texttt{build}, \texttt{package}), khóa công khai của thực thể được phép thực thi (\textit{functionaries}) và quy tắc liên kết đầu vào (\textit{materials}) — đầu ra (\textit{products}) giữa các bước.
-    \item \textbf{Link Metadata:} Bằng chứng do bên thực thi sinh và ký số sau mỗi bước, ghi nhận mã băm mật mã của toàn bộ \textit{materials} trước khi chạy, mã băm của \textit{products} sau khi chạy và lệnh thực thi.
+    \item \textbf{Layout:} tài liệu đặc tả do chủ dự án ký số, quy định danh sách các bước bắt buộc trong chuỗi cung ứng, khóa công khai của thực thể được phép thực thi từng bước và quy tắc kiểm tra sự nhất quán giữa đầu vào và đầu ra qua các bước kế tiếp.
+    \item \textbf{Link Metadata:} bằng chứng do bên thực thi sinh và ký số sau mỗi bước, ghi nhận mã băm mật mã của tập tệp đầu vào trước khi chạy, tập tệp đầu ra sau khi chạy và thông tin lệnh thực thi.
 \end{enumerate}
 
-% \begin{figure}[htbp]
-%     \centering
-%     % Mô tả luồng xác minh in-toto
-%     \caption{Mô hình xác minh tính toàn vẹn chuỗi cung ứng của in-toto dựa trên Layout và Link Metadata.}
-%     \label{fig:intoto-architecture}
-% \end{figure}
-
-Khi phát hành, \textit{in-toto verifier} đối soát tập Link với Layout gốc để xác nhận chữ ký, thứ tự bước và tính liên tục của mã băm. Chuẩn dữ liệu \textit{in-toto Attestation} hiện là nền tảng chung cho SLSA Provenance v1.0 và Sigstore/Cosign; tuy nhiên do chỉ chụp trạng thái trước và sau bước thực thi, in-toto không thấy được các hành vi xâm nhập diễn ra ngay trong lúc bước build đang chạy (mục~\ref{subsec:diem-mu-chung-thuc-tinh}).
+Khi kiểm chứng trước phát hành, bộ xác minh của in-toto đối chiếu tập Link Metadata với Layout gốc để xác nhận chữ ký, thứ tự bước và tính liên tục của mã băm. Định dạng \textit{in-toto Attestation} hiện đóng vai trò lớp vỏ dữ liệu chuẩn cho nhiều cơ chế chứng thực hiện đại, trong đó có SLSA Provenance; tuy nhiên do chỉ ghi nhận trạng thái trước và sau từng bước, in-toto không trực tiếp phản ánh các hành vi phát sinh ngay trong lúc biên dịch (mục~\ref{subsec:diem-mu-chung-thuc-tinh}).
 
 \subsection{Sigstore và Cosign}
 \label{subsec:sigstore-cosign}
 \label{subsec:slsa-provenance-sigstore}
 
-Để loại bỏ rủi ro quản lý khóa ký dài hạn trên runner, hệ sinh thái \textbf{Sigstore} \cite{newman2022sigstore} đề xuất mô hình ký số phi khóa (\textit{keyless signing}) kết hợp ba thành phần: \textbf{Cosign} sinh cặp khóa tạm thời trong RAM và đính kèm chữ ký/chứng thực lên OCI registry; \textbf{Fulcio} xác thực mã thông báo OIDC của workflow để cấp chứng chỉ X.509 ngắn hạn; và \textbf{Rekor} ghi nhận dấu thời gian vào sổ cái minh bạch chỉ thêm mới (\textit{transparency log}) phục vụ xác minh sau này.
+Nhằm giảm rủi ro quản lý và bảo vệ khóa ký dài hạn trên hạ tầng build, hệ sinh thái Sigstore \cite{newman2022sigstore} cung cấp mô hình ký số không sử dụng khóa dài hạn dựa trên danh tính xác thực ngắn hạn, kết hợp ba thành phần chính: Cosign tạo cặp khóa tạm thời trong bộ nhớ, ký artifact hoặc attestation và đính kèm lên OCI registry; Fulcio xác thực token OIDC từ nền tảng CI/CD để cấp chứng chỉ X.509 ngắn hạn gắn với khóa công khai tạm thời; và Rekor ghi nhận giao dịch ký kèm dấu thời gian vào sổ cái minh bạch chỉ cho phép ghi thêm, cho phép xác minh chữ ký về sau ngay cả khi chứng chỉ tạm đã hết hạn.
 
 \section{Công nghệ phát triển và vận hành hệ thống}
 \label{sec:congnghe-phattrien}
 
 \subsection{Go}
 \label{subsec:go}
-% TODO: Trình bày ngôn ngữ Go và lý do lựa chọn cho hệ thống kiểm chứng.
+
+Go là ngôn ngữ lập trình biên dịch có kiểu tĩnh được thiết kế cho phần mềm hệ thống và dịch vụ hạ tầng. Nhờ biên dịch trực tiếp thành tệp nhị phân tĩnh độc lập không phụ thuộc runtime bên ngoài, Go giúp việc triển khai và cô lập các thành phần kiểm chứng trên máy chủ Linux gọn nhẹ, đồng thời giảm bề mặt dependencies khi vận hành.
+
+Bên cạnh đó, mô hình lập trình đồng thời dựa trên \textit{goroutine} và \textit{channel} hỗ trợ xử lý hiệu quả các luồng sự kiện thời gian thực và thao tác I/O song song. Thư viện chuẩn phong phú về mật mã, JSON, HTTP và giao tiếp hệ điều hành, cùng hệ sinh thái rộng lớn trong lĩnh vực hạ tầng đám mây (Docker, Tetragon, Syft và Cosign đều phát triển bằng Go), tạo thuận lợi cho việc tích hợp đồng bộ các thành phần trong hệ thống.
 
 \subsection{systemd}
 \label{subsec:systemd}
-% TODO: Trình bày tổng quan systemd, transient unit (systemd-run), cơ chế sandboxing và systemd-creds.
+
+systemd là trình quản lý hệ thống và dịch vụ tiêu chuẩn trên các bản phân phối Linux hiện đại, đảm nhiệm vai trò khởi chạy, giám sát vòng đời và phân bổ tài nguyên cho các tiến trình nền. Ngoài các dịch vụ dài hạn cấu hình qua tệp unit, systemd còn hỗ trợ khởi chạy tác vụ ngắn hạn theo yêu cầu thông qua transient unit (\texttt{systemd-run}) với chính sách cô lập được áp dụng ngay tại thời điểm thực thi.
+
+Về mặt an ninh vận hành, systemd tích hợp trực tiếp các cơ chế giới hạn đặc quyền của nhân Linux ở mức cấu hình dịch vụ — như chạy dưới tài khoản không đặc quyền hoặc DynamicUser, thu hẹp \texttt{Linux capabilities}, kích hoạt \texttt{NoNewPrivileges}, gắn hệ thống tệp chỉ đọc và giới hạn phạm vi thư mục truy cập — đồng thời cung cấp cơ chế quản lý thông tin bí mật \texttt{systemd-creds} để truyền khóa hoặc token một cách kiểm soát tới từng dịch vụ. Nhờ đó, systemd đóng vai trò lớp hạ tầng vận hành hỗ trợ triển khai các thành phần hệ thống theo nguyên tắc đặc quyền tối thiểu và phân tách trách nhiệm trên máy chủ Linux.
 
 \section{Khảo sát và đánh giá các giải pháp liên quan}
 \label{sec:sosanh}
 
-Mục này đối chiếu các hướng nghiên cứu và công cụ hiện có để xác định vị trí của đề tài cũng như khoảng trống kỹ thuật cần giải quyết.
-
 \subsection{Các giải pháp hiện có}
 \label{subsec:build-integrity}
 
-Bên cạnh các chuẩn chứng thực tĩnh đã phân tích ở trên, hai công cụ hiện đại tiến gần nhất tới bài toán giám sát hành vi trong môi trường CI/CD là \textbf{Witness} và \textbf{Harden-Runner}.
+\subsubsection*{Nhóm giải pháp chứng thực tĩnh (SLSA, in-toto, SBOM và Sigstore)}
 
-\subsubsection*{Witness — khung chứng thực động gắn với in-toto}
-\textbf{Witness} \cite{witness2024} (thuộc hệ sinh thái in-toto của CNCF) bao bọc lệnh build (\texttt{witness run}) cùng các mô-đun thu thập (backend \texttt{ptrace} mặc định hoặc \texttt{ebpf} thử nghiệm) để ghi nhận tiến trình, tệp mở, biến môi trường và kết nối mạng, sau đó đóng gói thành in-toto attestation, ký số qua Sigstore và kiểm tra bằng chính sách Rego (\texttt{witness verify}). Hạn chế của Witness gồm bốn điểm: (i) là cơ chế hậu kiểm không có LSM hook nên không ngăn được hành vi đang diễn ra; (ii) backend eBPF thử nghiệm mới bao phủ \texttt{open}, \texttt{exec}, \texttt{exit} (thiếu \texttt{write}, \texttt{mmap}, \texttt{unlink}); (iii) attestor \texttt{network-trace} tạm dừng tác vụ bằng \texttt{SIGSTOP} để tiêm proxy gây độ trễ; và (iv) dựng phả hệ từ \texttt{PID}/\texttt{PPID} trong \texttt{/proc} nên dễ đứt chuỗi khi tiến trình cha thoát sớm.
+Các khung chuẩn và công cụ chứng thực tĩnh như SLSA, in-toto, SBOM và Sigstore (đã trình bày nền tảng ở Chương~\ref{ch:cosolythuyet} và Mục~\ref{sec:congnghe-xacminh}) tạo lập lớp bảo vệ quan trọng cho tính minh bạch và tính toàn vẹn của sản phẩm sau khi đóng gói. Bằng cách ghi nhận metadata khai báo, mã băm thành phần và chữ ký số, nhóm giải pháp này giúp ngăn chặn chỉnh sửa artifact trên đường phân phối và hỗ trợ truy vết lỗ hổng đã biết. Tuy nhiên, hạn chế bản chất của hướng tiếp cận này là không quan sát trực tiếp hành vi thực thi bên trong môi trường build \cite{ladisa2023sok}, nên khó phát hiện các can thiệp diễn ra ngay trong lúc cài đặt dependencies hoặc biên dịch.
 
-\subsubsection*{Harden-Runner — agent giám sát runtime cho CI/CD runner}
-\textbf{Harden-Runner} \cite{hardenrunner2024} của StepSecurity tiếp cận theo hướng EDR cho CI/CD runner: dùng \texttt{auditd} giám sát tiến trình/mạng/ghi tệp, dùng \texttt{iptables} cùng DNS proxy nội bộ để kiểm soát egress theo chế độ \texttt{audit} hoặc \texttt{block}, và đã phát hiện nhiều sự cố thực tế (như CVE-2025-30066 trên \texttt{tj-actions/changed-files}). Tuy vậy, Harden-Runner có bốn giới hạn: (i) khả năng chặn chỉ dừng ở tầng mạng (không chặn đồng bộ ghi tệp hay đọc bí mật); (ii) \texttt{auditd} dễ mất sự kiện khi tải cao; (iii) không sinh bằng chứng xác minh ngoại tuyến gắn với artifact/provenance (đẩy dữ liệu về SaaS tập trung); và (iv) phát hiện bất thường phụ thuộc baseline lịch sử, đồng thời hạn chế trên self-hosted container runner.
+\subsubsection*{Witness}
 
-\subsubsection*{Các hướng liên quan khác và khoảng trống tồn tại}
-Các hướng như \textbf{Reproducible Builds} (phát hiện sai lệch kết quả biên dịch), \textbf{Binary Transparency} (minh bạch hóa hậu kiểm) hay \textbf{Hermetic Builds} (giảm bề mặt truy cập mạng) đều không trực tiếp giám sát hành vi thực thi bên trong runner. Từ toàn bộ khảo sát trên, bốn khoảng trống chính chưa được giải quyết đồng thời gồm:
-\begin{enumerate}
-    \item \textbf{Tương quan chặt theo ngữ cảnh thực thi} giữa telemetry tầng nhân (container epoch, \texttt{exec\_id} bền vững) và siêu dữ liệu tĩnh (SBOM, provenance) của cùng một build job.
-    \item \textbf{Mô hình dữ liệu Bằng chứng Build Thời gian thực} xem sự bất định, mất mát sự kiện và khoảng trống quan sát là dữ liệu hạng nhất thay vì ẩn đi dưới kết luận nhị phân.
-    \item \textbf{Bảo vệ chính hạ tầng kiểm chứng} bằng phân tách đặc quyền, kênh trao đổi bất biến và xử lý \textit{fail-closed} trước nguy cơ làm giả hay phát lại bằng chứng.
-    \item \textbf{Phân tầng rõ rệt giữa quan sát, đánh giá chính sách và thẩm quyền phát hành} phù hợp với runner ngắn hạn không có baseline lịch sử.
-\end{enumerate}
+Witness \cite{witness2024} (thuộc hệ sinh thái in-toto của CNCF) là khung chứng thực động gắn trực tiếp với quy trình build bằng cách bao bọc lệnh biên dịch (\texttt{witness run}) cùng các mô-đun thu thập sự kiện. Sử dụng cơ chế theo dõi \texttt{ptrace} mặc định hoặc backend \texttt{eBPF} ở mức thử nghiệm, Witness ghi nhận tiến trình, tệp mở, biến môi trường và kết nối mạng, sau đó đóng gói thành in-toto attestation, ký số qua Sigstore và kiểm tra tuân thủ bằng chính sách Rego (\texttt{witness verify}).
+
+Ưu điểm nổi bật của Witness là gắn kết trực tiếp dữ liệu hành vi với artifact theo chuẩn mở và kiểm chứng theo chính sách tường minh mà không cần baseline lịch sử. Dù vậy, giải pháp này còn tồn tại một số giới hạn: hoạt động chủ yếu theo hướng hậu kiểm không có cơ chế chặn đồng bộ ở tầng nhân; backend eBPF còn giới hạn phạm vi sự kiện theo dõi; việc theo dõi mạng bằng cơ chế can thiệp tiến trình làm tăng độ trễ thực thi; và việc dựng quan hệ tiến trình từ \texttt{PID}/\texttt{PPID} trong \texttt{/proc} dễ đứt chuỗi khi các tiến trình trung gian kết thúc sớm.
+
+\subsubsection*{Harden-Runner}
+
+Harden-Runner \cite{hardenrunner2024} do StepSecurity phát triển tiếp cận theo mô hình giám sát runtime và kiểm soát lưu lượng mạng cho CI/CD runner. Công cụ này kết hợp \texttt{auditd} để theo dõi tiến trình, thao tác tệp và kết nối mạng với \texttt{iptables} cùng DNS proxy nội bộ nhằm kiểm soát lưu lượng egress theo chế độ ghi nhận hoặc ngăn chặn.
+
+Điểm mạnh của Harden-Runner là khả năng phát hiện và chặn các kết nối mạng bất thường ngay trong quá trình thực thi pipeline. Tuy nhiên, giải pháp có các hạn chế đáng lưu ý: cơ chế \texttt{auditd} dễ rơi mất sự kiện khi hệ thống chịu tải cao; khả năng ngăn chặn chủ yếu dừng ở tầng mạng thay vì bao phủ đầy đủ thao tác tệp và tiến trình; dữ liệu giám sát được đẩy về dịch vụ tập trung thay vì tạo bằng chứng xác minh độc lập gắn trực tiếp với artifact và provenance; đồng thời cơ chế phát hiện bất thường vẫn phụ thuộc một phần vào baseline lịch sử và tập trung chủ yếu vào các nền tảng CI đám mây phổ biến.
+
+\subsubsection*{Hệ thống phát hiện xâm nhập dựa trên provenance ở tầng máy chủ}
+
+Kế thừa phân tích ở Chương~\ref{ch:cosolythuyet}, nhóm giải pháp Provenance IDS phát triển từ hướng tiếp cận BackTracker \cite{king2003backtracking} thu thập sự kiện ở tầng nhân hệ điều hành để dựng đồ thị quan hệ nhân quả giữa tiến trình, tệp và kết nối mạng nhằm truy vết xâm nhập. Hướng tiếp cận này có độ sâu quan sát lớn và độc lập với tiến trình ứng dụng, nhưng lại được thiết kế cho máy chủ vận hành dài hạn với đường cơ sở hành vi ổn định. Khi đưa vào môi trường ephemeral build runner tồn tại ngắn hạn, các hệ thống này thiếu dữ liệu lịch sử để học baseline, đồng thời chưa tích hợp ngữ cảnh CI/CD hay liên kết trực tiếp với artifact và chứng thực tĩnh.
+
+\subsubsection*{Các hướng tăng cường tính xác định và cô lập quá trình build}
+
+Các phương pháp như Reproducible Builds (biên dịch độc lập trên nhiều môi trường để đối chiếu sự trùng khớp từng bit của tệp đầu ra) và Hermetic Builds (cô lập hoàn toàn bước biên dịch khỏi mạng Internet và tài nguyên ngoài danh sách đã khóa) góp phần giảm đáng kể bề mặt tấn công chuỗi cung ứng. Tuy vậy, Reproducible Builds đòi hỏi nỗ lực lớn để loại bỏ các yếu tố bất định trong công cụ biên dịch và chỉ phát hiện hậu kiểm sự sai lệch kết quả, còn Hermetic Builds yêu cầu tổ chức lại sâu hạ tầng quản lý dependencies nhưng vẫn không cung cấp bằng chứng về hành vi thực thi bên trong môi trường build.
 
 \subsection{So sánh và đánh giá}
 \label{subsec:research-gap}
 
-\subsubsection*{Công cụ giám sát hành vi runtime: so sánh và lựa chọn}
-\label{subsec:runtime-tooling}
-
-Bảng~\ref{tab:runtime-tools} đối chiếu bốn công cụ giám sát runtime phổ biến trên Linux.
-
 \begin{table}[htbp]
 \centering
-\caption{So sánh các công cụ giám sát hành vi runtime trên Linux.}
-\label{tab:runtime-tools}
-\renewcommand{\arraystretch}{1.3}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{|p{2.2cm}|p{3.4cm}|p{2.6cm}|p{2.4cm}|p{3.0cm}|}
-\hline
-\textbf{Công cụ} & \textbf{Cơ chế} & \textbf{Thực thi} & \textbf{Định dạng} & \textbf{Phù hợp runner ngắn hạn} \\ \hline
-\textbf{Tetragon} \cite{tetragon2023} & eBPF (kprobe, tracepoint, LSM) & \cmark\ SIGKILL / Override & JSON, gRPC & \cmark\ Agent nhẹ, lọc trong nhân \\ \hline
-Falco \cite{falco2024} & eBPF / kernel module & Chủ yếu cảnh báo & JSON & Chỉ cảnh báo, rule engine ở user space \\ \hline
-Tracee \cite{tracee2024} & eBPF & Chủ yếu cảnh báo & JSON & \cmark\ Nhẹ, thiên về điều tra \\ \hline
-Sysdig & kernel module / eBPF & Chủ yếu cảnh báo & Capture file & \xmark\ Nặng, không phù hợp \\ \hline
-\end{tabular}
-\end{table}
-
-RABIV lựa chọn Tetragon dựa trên ba lý do kỹ thuật phù hợp trực tiếp với kiến trúc ở mục~\ref{subsec:cilium-tetragon}: (i) \textit{lọc sự kiện trong nhân} giúp giảm chi phí chuyển ngữ cảnh khi runner khởi tạo hàng ngàn tiến trình trong vài phút; (ii) duy trì sẵn định danh bền vững \texttt{exec\_id}, \texttt{parent\_exec\_id} và ngữ cảnh container trong eBPF map giúp dựng phả hệ tiến trình không bị đứt chuỗi do tái sử dụng PID hay tiến trình mồ côi; và (iii) hỗ trợ xuất luồng native JSON có cấu trúc kèm tín hiệu báo mất mát \texttt{rate\_limit\_info} cùng năng lực mở rộng sang chặn đồng bộ qua LSM hook ở giai đoạn sau (trong Giai đoạn~1, RABIV chỉ sử dụng chế độ quan sát).
-
-\subsubsection*{Ma trận tổng hợp và nhận định khoảng trống nghiên cứu}
-
-Bảng~\ref{tab:positioning-matrix} đối chiếu năng lực của các nhóm giải pháp hiện có với RABIV theo mười tiêu chí bảo vệ quá trình build, phân tách minh bạch giữa phần đã hiện thực ở \textbf{Giai đoạn~1} (prototype chỉ quan sát) và mục tiêu mở rộng ở \textbf{Giai đoạn~2}.
-
-\begin{table}[htbp]
-\centering
-\caption{Ma trận định vị: năng lực của các nhóm giải pháp theo mười tiêu chí bảo vệ quá trình build.}
+\caption{So sánh các nhóm giải pháp bảo vệ quá trình build theo các tiêu chí cốt lõi.}
 \label{tab:positioning-matrix}
-\renewcommand{\arraystretch}{1.25}
-\scriptsize
+\renewcommand{\arraystretch}{1.3}
+\footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{|p{2.9cm}|p{1.5cm}|p{1.6cm}|p{1.4cm}|p{1.6cm}|p{2.3cm}|p{2.2cm}|}
+\begin{tabular}{|p{4.0cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.7cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{2.0cm}|}
 \hline
-\textbf{Tiêu chí} & \textbf{Chuẩn tĩnh} & \textbf{Harden-Runner} & \textbf{Witness} & \textbf{Provenance IDS} & \textbf{RABIV (GĐ1)} & \textbf{RABIV (GĐ2)} \\ \hline
-Phát hiện phụ thuộc độc hại (egress/exec) & Một phần & \cmark & \cmark & \cmark & \cmark\ (IP/CIDR, \texttt{exec}) & \cmark \\ \hline
-Phát hiện rò rỉ dữ liệu & \xmark & \cmark & \cmark & \cmark & Một phần (egress TCP; chưa đọc tệp) & \cmark \\ \hline
-Phát hiện tiêm mã tiến trình & \xmark & \xmark & Một phần & \cmark & \xmark\ (\texttt{UNSUP\allowbreak{}PORTED}) & \cmark \\ \hline
-Chống giả mạo / toàn vẹn bằng chứng & \cmark & \xmark & \cmark & \xmark & \cmark\ (SHA-256 + kênh bất biến) & \cmark\ (+ chữ ký số) \\ \hline
-Xác thực mật mã (chữ ký số) & \cmark & \xmark & \cmark & \xmark & \xmark\ (\texttt{UNAUTHEN\allowbreak{}TICATED}) & \cmark\ (Cosign/OIDC) \\ \hline
-Ngăn chặn thời gian thực & \xmark & Một phần (mạng) & \xmark & Một phần & \xmark\ (chỉ quan sát) & Mở rộng tùy chọn \\ \hline
-Không cần baseline lịch sử & \cmark & \xmark & \cmark & \xmark & \cmark\ (allow/\allowbreak{}deny) & \cmark \\ \hline
-Gắn với artifact & \cmark & \xmark & \cmark & \xmark & \cmark\ (digest + chỉ mục) & \cmark \\ \hline
-Biểu diễn bất định hạng nhất & \xmark & \xmark & \xmark & \xmark & \cmark\ (5 mã gap + mất mát) & \cmark \\ \hline
-Cổng phát hành fail-closed & Một phần & \xmark & Một phần & \xmark & \cmark\ (kiểm tra quyết định) & \cmark\ (thẩm quyền thật) \\ \hline
+\textbf{Tiêu chí} & \textbf{Chứng thực tĩnh} & \textbf{Witness} & \textbf{Harden-Runner} & \textbf{Provenance IDS} & \textbf{Reproducible / Hermetic} \\ \hline
+Quan sát hành vi runtime trong lúc build & \xmark & \cmark & \cmark & \cmark & \xmark \\ \hline
+Liên kết ngữ cảnh build job và artifact & \cmark & \cmark & \xmark & \xmark & Một phần \\ \hline
+Không phụ thuộc baseline lịch sử & \cmark & \cmark & Một phần & \xmark & \cmark \\ \hline
+Kiểm chứng theo chính sách tường minh & Một phần & \cmark & Một phần & \xmark & \xmark \\ \hline
+Toàn vẹn bằng chứng xác minh độc lập & \cmark & \cmark & \xmark & \xmark & Một phần \\ \hline
+Ghi nhận tường minh khoảng trống quan sát & \xmark & \xmark & \xmark & \xmark & \xmark \\ \hline
+Độc lập với tiến trình trong môi trường build & Một phần & \xmark & Một phần & \cmark & \cmark \\ \hline
 \end{tabular}
 \end{table}
 
-Như Bảng~\ref{tab:positioning-matrix} cho thấy, các nhóm giải pháp hiện có đều mạnh ở một nửa bài toán nhưng còn khuyết nửa còn lại (đúng như nhận định ở mục~\ref{subsec:static-vs-dynamic}), và chưa có giải pháp nào đồng thời mô hình hóa bất định quan sát như dữ liệu hạng nhất kèm hạ tầng kiểm chứng phân tách đặc quyền. Chương~\ref{ch:thietke} trình bày chi tiết thiết kế kiến trúc của RABIV, và Chương~\ref{ch:hienthuc} trình bày kết quả hiện thực của hệ thống.
+Kết quả đối chiếu ở Bảng~\ref{tab:positioning-matrix} cho thấy các nhóm giải pháp hiện nay mới giải quyết hiệu quả từng mảng riêng biệt của bài toán, đúng như nhận định về tính bổ trợ giữa xác minh tĩnh và giám sát động. Nhóm chứng thực tĩnh cùng các hướng Reproducible và Hermetic Builds bảo đảm tốt tính toàn vẹn sản phẩm và tính xác định đầu ra nhưng không quan sát được hành vi phát sinh lúc biên dịch. Ngược lại, Harden-Runner và Provenance IDS theo dõi sâu hoạt động hệ thống nhưng lại thiếu liên kết trực tiếp với metadata tĩnh của artifact hoặc phụ thuộc vào baseline lịch sử không phù hợp với ephemeral runner. Witness tiến gần hơn tới mục tiêu hợp nhất khi gắn kết dữ liệu thực thi với in-toto attestation, song vẫn hạn chế ở việc phụ thuộc cơ chế bao bọc trong môi trường chạy lệnh, phạm vi theo dõi tầng nhân và chưa xử lý triệt để các giới hạn quan sát.
 
-Khoảng trống nghiên cứu của đề tài được phát biểu như sau:
-\begin{quote}
-\textit{Chưa có giải pháp thống nhất nào vừa (i) thu thập và tương quan bằng chứng hành vi tầng nhân theo container epoch với siêu dữ liệu tĩnh (SBOM, provenance) của cùng một build job mà bảo toàn tường minh mọi bất định và mất mát sự kiện, vừa (ii) bảo vệ chính hạ tầng kiểm chứng qua kiến trúc phân tách đặc quyền và kênh trao đổi bất biến, vừa (iii) tách bạch ba tầng đánh giá hướng tới cổng phát hành fail-closed dựa trên chính sách allow/deny tường minh cho ephemeral build runner.}
-\end{quote}
+Từ kết quả khảo sát và đánh giá trên, khoảng trống nghiên cứu đặt ra cho đề tài gồm ba điểm chính:
 
-Ba đóng góp trọng tâm của đề tài tương ứng gồm: (1) định nghĩa lược đồ \textbf{Runtime Build Evidence} với năm mã khoảng trống và ngữ cảnh bất định như dữ liệu hạng nhất; (2) xây dựng \textbf{cơ chế tương quan theo container epoch và phả hệ \texttt{exec\_id}} hợp nhất bằng chứng động với bằng chứng tĩnh dưới kiến trúc phân tách đặc quyền bảy vai trò không đặc quyền; và (3) thiết kế \textbf{kiến trúc đánh giá ba tầng cùng cổng phát hành fail-closed} làm nền tảng tích hợp xác thực mật mã ở giai đoạn mở rộng.
+\begin{enumerate}
+    \item Thiếu một cơ chế thống nhất có khả năng thu thập hành vi runtime ở tầng nhân độc lập với container build và liên kết chặt chẽ với metadata tĩnh của CI/CD (ngữ cảnh job, SBOM, provenance) cùng artifact đầu ra cho từng lượt build trên ephemeral runner.
+    \item Thiếu mô hình biểu diễn bằng chứng thực thi ghi nhận tường minh các khoảng trống quan sát, trạng thái bất định và khả năng mất mát sự kiện thay vì ngầm diễn giải dữ liệu thiếu là hành vi hợp lệ.
+    \item Thiếu cách tiếp cận đánh giá tuân thủ theo chính sách tường minh phù hợp với môi trường build ngắn hạn (không phụ thuộc baseline lịch sử), đi kèm cơ chế phân tách đặc quyền và bảo vệ chính hạ tầng kiểm chứng trước nguy cơ can thiệp từ môi trường build.
+\end{enumerate}
+
+Những khoảng trống này là cơ sở trực tiếp để phân tích bài toán, xây dựng mô hình mối đe dọa và xác định các yêu cầu hệ thống ở Chương~\ref{ch:phantich}.
