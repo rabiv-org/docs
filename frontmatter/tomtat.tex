@@ -1,30 +1,35 @@
 % =====================================================================
-%  tomtat.tex — Tóm tắt đồ án (tiếng Việt) và Abstract (tiếng Anh)
+%  tomtat.tex — Tóm tắt nội dung báo cáo
 % =====================================================================
-\chapter*{Tóm tắt}
-\addcontentsline{toc}{chapter}{Tóm tắt}
+\chapter*{Tóm tắt nội dung}
+\addcontentsline{toc}{chapter}{Tóm tắt nội dung}
 \thispagestyle{trangdau}
 
-Đồ án tập trung giải quyết bài toán \todo{mô tả ngắn gọn bài toán}. Nội dung
-chính bao gồm: (i) khảo sát và phân tích các phương pháp hiện có;
-(ii) đề xuất \todo{phương pháp / kiến trúc / giải pháp}; và (iii) cài đặt,
-thực nghiệm, đánh giá kết quả.
+Đồ án chuyên ngành ``\TenDeTai'' được thực hiện theo các bước: nghiên cứu cơ sở lý thuyết và công nghệ nền tảng; khảo sát các giải pháp liên quan và phân tích bài toán, mô hình mối đe dọa cùng yêu cầu hệ thống; thiết kế kiến trúc, mô hình dữ liệu bằng chứng thực thi và cơ chế kiểm chứng tuân thủ chính sách; hiện thực prototype ban đầu trên môi trường CI/CD; và cuối cùng là kiểm thử, đánh giá khả năng vận hành của hệ thống. Kết quả nghiên cứu và hiện thực đồ án được trình bày theo cấu trúc tám chương như sau:
 
-Kết quả thực nghiệm cho thấy \todo{kết quả chính, con số nổi bật}. Đồ án
-góp phần \todo{ý nghĩa đóng góp}.
+\vspace{0.3cm}
+\begin{description}[leftmargin=0pt, labelsep=0pt, itemsep=0.25cm, parsep=0pt]
+    \item[\textbf{CHƯƠNG 1: TỔNG QUAN}]\mbox{}\\
+    Giới thiệu bối cảnh, tính cấp thiết, mục tiêu nghiên cứu, đối tượng và phạm vi của đề tài.
 
-\vspace{0.5cm}
-\noindent\textbf{Từ khoá:} \todo{từ khoá 1, từ khoá 2, từ khoá 3}
+    \item[\textbf{CHƯƠNG 2: CƠ SỞ LÝ THUYẾT}]\mbox{}\\
+    Trình bày kiến thức nền về quy trình CI/CD, an ninh chuỗi cung ứng phần mềm, cơ sở hệ điều hành Linux và container, các khung chuẩn bảo mật, xác minh tĩnh và giám sát động.
 
-\chapter*{Abstract}
-\addcontentsline{toc}{chapter}{Abstract}
-\thispagestyle{trangdau}
+    \item[\textbf{CHƯƠNG 3: TỔNG QUAN CÔNG NGHỆ}]\mbox{}\\
+    Giới thiệu các công nghệ phục vụ xây dựng và vận hành hệ thống cùng phần khảo sát, so sánh các giải pháp bảo vệ quá trình build hiện có để xác định khoảng trống nghiên cứu.
 
-This project addresses \todo{briefly describe the problem}. The main
-contributions are: (i) surveying existing approaches; (ii) proposing
-\todo{method}; and (iii) implementing and evaluating the proposed solution.
+    \item[\textbf{CHƯƠNG 4: PHÂN TÍCH HỆ THỐNG}]\mbox{}\\
+    Phân tích bài toán, xây dựng mô hình mối đe dọa đối với môi trường thực thi build và hệ thống kiểm chứng, từ đó xác định các yêu cầu chức năng và phi chức năng.
 
-Experimental results show \todo{key results}. \todo{Significance of the work.}
+    \item[\textbf{CHƯƠNG 5: THIẾT KẾ HỆ THỐNG}]\mbox{}\\
+    Trình bày kiến trúc tổng thể, cơ chế thu thập và liên kết dữ liệu đa tầng, mô hình Runtime Build Evidence, cấu trúc Build Security Policy cùng cơ chế bảo vệ và đánh giá tuân thủ.
 
-\vspace{0.5cm}
-\noindent\textbf{Keywords:} \todo{keyword 1, keyword 2, keyword 3}
+    \item[\textbf{CHƯƠNG 6: HIỆN THỰC HỆ THỐNG}]\mbox{}\\
+    Mô tả tổ chức mã nguồn, quá trình hiện thực các thành phần hệ thống, các cơ chế bảo vệ khi vận hành và cách cấu hình, tích hợp vào quy trình CI/CD.
+
+    \item[\textbf{CHƯƠNG 7: KIỂM THỬ HỆ THỐNG}]\mbox{}\\
+    Trình bày mục tiêu, môi trường, phương pháp kiểm thử tự động và kiểm thử end-to-end, cùng kết quả đánh giá trên các kịch bản thử nghiệm.
+
+    \item[\textbf{CHƯƠNG 8: TỔNG KẾT VÀ ĐỊNH HƯỚNG PHÁT TRIỂN}]\mbox{}\\
+    Tổng kết các kết quả đạt được, chỉ ra những hạn chế còn tồn tại và đề xuất định hướng mở rộng cho giai đoạn luận văn tốt nghiệp.
+\end{description}
