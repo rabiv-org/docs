@@ -9,45 +9,18 @@
 \section{Bối cảnh và tính cấp thiết của đề tài}
 \label{sec:boicanh}
 
-\subsubsection*{Sự gia tăng của các cuộc tấn công vào chuỗi cung ứng phần mềm (software supply chain attacks)}
+Quy trình phát triển phần mềm hiện nay phụ thuộc chặt chẽ vào các thư viện mã nguồn mở và hạ tầng CI/CD tự động hóa từ tích hợp, kiểm thử đến đóng gói và phát hành. Mức độ tự động hóa cao cùng chuỗi phụ thuộc rộng đã biến chuỗi cung ứng phần mềm thành bề mặt tấn công hấp dẫn: thay vì tấn công trực tiếp vào hệ thống người dùng cuối, tác nhân đe dọa nhắm vào những mắt xích trung gian vốn được tiếp nhận tự động. Báo cáo \textit{State of the Software Supply Chain} của Sonatype \cite{sonatype2024} ghi nhận số lượng gói độc hại trên các kho gói công cộng tiếp tục gia tăng mạnh, vượt mốc 1,2 triệu gói với hơn 454.000 gói mới chỉ trong giai đoạn 2024--2025.
 
-Trong kỷ nguyên phát triển phần mềm hiện đại, mô hình tích hợp liên tục và chuyển giao liên tục \textbf{(CI/CD)} cùng kiến trúc điện toán đám mây đã đẩy nhanh tốc độ chuyển giao sản phẩm. Tuy nhiên, sự phụ thuộc sâu rộng vào mã nguồn mở (Open Source Software - OSS) và các gói thư viện bên thứ ba đã biến chuỗi cung ứng phần mềm thành bề mặt tấn công hàng đầu của các tác nhân đe dọa mạng. Thay vì trực tiếp tấn công hệ thống bảo mật kiên cố của người dùng cuối, các tác nhân tấn công chuyển hướng nhắm vào những mắt xích yếu hơn trong chuỗi cung ứng phần mềm—thành phần vốn được lập trình viên và hệ thống chấp nhận tự động mà ít qua khâu kiểm soát.
-
-Theo báo cáo \textit{State of the Software Supply Chain} của Sonatype \cite{sonatype2024}, số lượng gói mã độc được phát hiện trên các kho gói công cộng (như npm, PyPI, Maven, NuGet) tăng trưởng mạnh qua từng năm; riêng giai đoạn 2024–2025 ghi nhận hơn 454.000 gói độc hại mới, đưa tổng số gói nguy hại vượt mốc 1,2 triệu gói (tăng hơn 70\% so với chu kỳ trước). Phần lớn sự cố chuỗi cung ứng bắt nguồn từ việc tác nhân tấn công can thiệp trực tiếp vào mã nguồn hoặc hạ tầng phát triển của bên cung cấp, trong khi tổ chức tiếp nhận thiếu cơ chế kiểm chứng độc lập đối với các thành phần đầu vào.
-
-Mối đe dọa này cũng đã được minh chứng qua nhiều cuộc tấn công diện rộng trong thực tế:
+Nguy cơ can thiệp trực tiếp vào quá trình biên dịch và đóng gói đã được minh chứng qua nhiều sự cố nghiêm trọng trong thực tế:
 \begin{itemize}
-    \item \textbf{Sự cố SolarWinds (2020):} Mã độc được chèn trực tiếp vào tiến trình biên dịch (build process) của nền tảng Orion mà không để lại dấu vết trên mã nguồn gốc. Kết quả là hàng chục ngàn tổ chức và cơ quan chính phủ đã cài đặt bản cập nhật chứa mã độc dù phần mềm vẫn mang chữ ký số hợp lệ của nhà sản xuất.
-    \item \textbf{Sự cố Codecov (2021):} Kẻ tấn công sửa đổi tập lệnh Bash uploader được chạy tự động trong các pipeline CI/CD của người dùng, qua đó thu thập trái phép biến môi trường, khóa bí mật (secret keys) và API credentials gửi về máy chủ điều khiển bên ngoài.
-    \item \textbf{Cửa sau trong XZ Utils (CVE-2024-3094, 2024):} Kẻ tấn công can thiệp vào quy trình đóng gói bản phân phối, lồng ghép payload độc hại thông qua script \texttt{configure} khi build. Thủ đoạn này đã qua mặt được các công cụ phân tích tĩnh thông thường trên repository chính.
+    \item \textbf{SolarWinds (2020):} mã độc được chèn trực tiếp vào quá trình biên dịch nền tảng Orion mà không để lại dấu vết trên mã nguồn, khiến bản cập nhật bị nhiễm độc vẫn mang chữ ký số hợp lệ khi phân phối tới hàng chục nghìn tổ chức.
+    \item \textbf{Codecov (2021):} tập lệnh uploader chạy tự động trong các CI/CD pipeline bị sửa đổi nhằm thu thập biến môi trường, khóa bí mật và thông tin xác thực rồi gửi ra máy chủ bên ngoài.
+    \item \textbf{XZ Utils (CVE-2024-3094, 2024):} mã độc được lồng ghép vào quy trình đóng gói thông qua kịch bản \texttt{configure} trong lúc build, qua mặt các công cụ kiểm tra tĩnh trên kho mã nguồn.
 \end{itemize}
 
-Các số liệu và sự cố điển hình trên cho thấy an ninh chuỗi cung ứng phần mềm đã trở thành một thách thức mang tính hệ thống. Môi trường phát triển và quá trình build không thể tiếp tục được xem là vùng tin cậy nội bộ, mà phải được áp dụng các biện pháp giám sát và xác minh tính toàn vẹn liên tục.
+Trong hạ tầng CI/CD, build runner đóng vai trò cầu nối trực tiếp giữa môi trường phát triển nội bộ và hạ tầng phát hành. Môi trường này thường nắm giữ nhiều thông tin bí mật như khóa truy cập đám mây, token kho mã nguồn và khóa ký artifact; nhiều pipeline còn vận hành với đặc quyền cao hoặc truy cập trực tiếp vào Docker socket, đồng thời mở kết nối mạng ra ngoài để tải các gói phụ thuộc. Các khung chuẩn và tài liệu an ninh như NIST SSDF \cite{souppaya2022}, SLSA \cite{slsa2023} và OWASP Top 10 CI/CD Security Risks \cite{owasp_cicd} đều xếp hạ tầng build vào nhóm bề mặt rủi ro trọng yếu. Tuy nhiên, đặc tính vòng đời ngắn hạn của các ephemeral runner — được khởi tạo theo từng job và hủy ngay sau khi hoàn tất — khiến các công cụ phát hiện truyền thống như EDR khó theo dõi đầy đủ hành vi phát sinh trong suốt quá trình build.
 
-\subsubsection*{Vai trò then chốt và quyền hạn cấp cao của môi trường CI/CD và build runner}
-
-Trong chu trình phát triển phần mềm hiện đại, hệ thống CI/CD điều phối toàn bộ vòng đời ứng dụng từ tích hợp, kiểm thử, đóng gói đến phát hành thông qua các máy chủ thực thi tác vụ (build runner). Chính vai trò cầu nối giữa môi trường nội bộ và hạ tầng phát hành khiến build runner trở thành mục tiêu có giá trị cao đối với tác nhân tấn công, xuất phát từ ba đặc tính vận hành:
-
-\begin{itemize}
-    \item \textbf{Tập trung thông tin bí mật (secrets):} Runner thường được cấp khóa truy cập đám mây, token kho mã nguồn riêng, thông tin xác thực registry và khóa ký số artifact (\textit{code signing keys}).
-    \item \textbf{Đặc quyền mức hệ thống:} Nhiều pipeline chạy dưới quyền \texttt{root} hoặc gắn socket Docker daemon (\texttt{/var/run/docker.sock}) để đóng gói container, trao quyền kiểm soát rộng trên máy chủ thực thi.
-    \item \textbf{Kết nối mạng ra ngoài lỏng lẻo (unrestricted egress):} Nhu cầu tải gói phụ thuộc từ Internet khiến lưu lượng egress hiếm khi bị lọc chặt, tạo điều kiện cho mã độc rò rỉ dữ liệu (\textit{exfiltration}) về máy chủ điều khiển.
-\end{itemize}
-
-Các khung chuẩn quốc tế đều xếp hạ tầng build vào nhóm thành phần trọng yếu: khung SLSA v1.0 \cite{slsa2023} xác định nền tảng build lưu trữ là thành phần đặc quyền và yêu cầu ở cấp độ SLSA Build Level 3 phải bảo đảm tính cô lập (\textit{isolation}) cùng hạ tầng gia cố bất biến (còn môi trường build kín \textit{hermetic} được khuyến nghị ở hồ sơ nâng cao); NIST SSDF (SP 800-218) \cite{souppaya2022} tại thực tiễn PO.5 cũng yêu cầu bảo vệ nghiêm ngặt môi trường phát triển và build. Trong khi đó, OWASP Top 10 CI/CD Security Risks \cite{owasp_cicd} chỉ ra kỹ thuật thực thi mã độc qua pipeline (\textit{Poisoned Pipeline Execution — PPE}) có thể chiếm đoạt bí mật chỉ qua một yêu cầu kéo (Pull Request). Thách thức càng phức tạp do tính ngắn hạn (\textit{ephemeral}) của build runner: container thực thi chỉ tồn tại vài phút rồi bị hủy, khiến các công cụ EDR truyền thống không kịp thu thập và nhận diện bất thường.
-
-\subsubsection*{Giới hạn của các giải pháp chứng thực tĩnh: SBOM, SLSA provenance và Sigstore}
-
-Để tăng tính minh bạch cho chuỗi cung ứng, cộng đồng an ninh mạng đã chuẩn hóa ba trụ cột chứng thực phổ biến: \textbf{SBOM} (theo chuẩn SPDX/CycloneDX, trích xuất bằng công cụ như Syft \cite{syft2023}) để kê khai thành phần phụ thuộc; \textbf{SLSA provenance} \cite{slsa2023} trên nền \textit{in-toto} \cite{torres2019intoto} để ghi nhận nguồn gốc mã nguồn và tham số build; và \textbf{Sigstore/Cosign} \cite{newman2022sigstore} để ký số không khóa dài hạn (\textit{keyless signing}) và lưu trữ chứng chỉ trên OCI registry.
-
-Tuy nhiên, cả ba giải pháp trên đều là \textbf{chứng thực tĩnh (static attestations)}, chỉ phản ánh trạng thái trước và sau khi đóng gói mà tách rời khỏi hành vi thực thi thực tế (\textit{runtime behavior}) bên trong runner. Hạn chế này tạo ra ba lỗ hổng căn bản (được phân tích sâu ở Chương~\ref{ch:cosolythuyet}):
-\begin{enumerate}
-    \item \textbf{Chữ ký hợp lệ trên sản phẩm bị xâm phạm:} Nếu mã độc kích hoạt trong lúc biên dịch hoặc cài đặt gói rồi sửa tệp đầu ra hoặc đánh cắp bí mật, pipeline vẫn tự động sinh SBOM, provenance và ký số hợp lệ.
-    \item \textbf{Chỉ phản ánh dữ liệu khai báo:} SBOM và provenance chủ yếu dựa trên manifest phụ thuộc hoặc tệp đóng gói cuối cùng, không nhận diện được hành vi thao túng bộ nhớ trình biên dịch hay tải payload ngoài danh mục.
-    \item \textbf{Điểm mù trước hành vi truy cập tài nguyên bất thường:} Chứng thực tĩnh không ghi nhận được tiến trình build có thực thi lệnh lạ, ghi tệp ngoài vùng cho phép hay mở kết nối mạng bất thường ra ngoài hay không.
-\end{enumerate}
-
-Do đó, chỉ dựa vào chữ ký số và siêu dữ liệu tĩnh là chưa đủ; hệ thống cần bổ sung lớp quan sát hành vi ở tầng nhân (\textit{kernel-level observability}) trong suốt vòng đời build để đối chiếu cùng chứng thực tĩnh.
+Nhằm nâng cao tính minh bạch cho sản phẩm phần mềm, nhiều tổ chức đã áp dụng các cơ chế chứng thực tĩnh như SBOM, SLSA provenance và ký số artifact. Dù hữu ích trong việc kê khai thành phần phụ thuộc và bảo đảm tính toàn vẹn sau khi đóng gói, các cơ chế này chỉ phản ánh trạng thái trước và sau bước build mà không quan sát được hành vi thực thi thực tế bên trong runner (sẽ được phân tích sâu ở Chương~\ref{ch:cosolythuyet}). Nếu mã độc kích hoạt trong quá trình cài đặt phụ thuộc hoặc biên dịch để đánh cắp thông tin bí mật hoặc can thiệp sản phẩm đầu ra, pipeline vẫn có thể sinh SBOM, provenance và chữ ký số hợp lệ cho artifact bị ảnh hưởng. Vì vậy, việc bổ sung lớp giám sát hành vi runtime ở tầng hệ điều hành và liên kết trực tiếp với dữ liệu tĩnh để xác minh tính toàn vẹn quá trình build là yêu cầu cấp thiết.
 
 \section{Mục tiêu nghiên cứu}
 \label{sec:muctieu}
@@ -55,20 +28,20 @@ Do đó, chỉ dựa vào chữ ký số và siêu dữ liệu tĩnh là chưa �
 \subsection{Mục tiêu tổng quát}
 \label{subsec:muc-tieu-tong-quat}
 
-Mục tiêu tổng quát của đề tài là nghiên cứu và xây dựng hệ thống xác minh tính toàn vẹn quá trình build dựa trên giám sát hành vi thời gian thực (Runtime-Aware Build Integrity Verification System) trong môi trường CI/CD pipeline.
+Mục tiêu tổng quát của đề tài là nghiên cứu và xây dựng hệ thống xác minh tính toàn vẹn quá trình build dựa trên giám sát hành vi runtime trong CI/CD pipeline.
 
-Hệ thống hướng tới việc kết hợp chặt chẽ giữa các tiêu chuẩn chứng thực tĩnh sẵn có (như SBOM, SLSA provenance) với bằng chứng hành vi động thu thập trực tiếp từ nhân hệ điều hành (kernel-level events via eBPF/Tetragon) trên build runner. Thông qua cơ chế tương quan dữ liệu đa tầng và đối soát tự động với bộ chính sách an ninh (\textit{Build Security Policy}), hệ thống hướng tới phát hiện các hành vi xâm nhập hoặc can thiệp trái phép phát sinh trong tiến trình biên dịch, đồng thời kiểm soát tính tuân thủ trước khi sản phẩm (artifact) được phát hành.
+Hệ thống hướng tới việc kết hợp các chuẩn chứng thực tĩnh sẵn có như SBOM và SLSA provenance với bằng chứng hành vi động thu thập ở tầng nhân hệ điều hành trên build runner. Thông qua cơ chế liên kết dữ liệu đa tầng và đối chiếu tự động với bộ chính sách an ninh (Build Security Policy), hệ thống hỗ trợ phát hiện các hành vi xâm nhập hoặc can thiệp trái phép phát sinh trong quá trình biên dịch, đồng thời cung cấp căn cứ kiểm soát tính tuân thủ trước khi artifact được phát hành.
 
 \subsection{Mục tiêu đồ án chuyên ngành}
 \label{subsec:muc-tieu-cu-the-dacn}
 
-Để từng bước hiện thực hóa mục tiêu tổng quát, trong phạm vi thực hiện Đồ án Chuyên ngành (Giai đoạn 1), đề tài tập trung hoàn thành các nhiệm vụ và mục tiêu cụ thể sau:
+Để từng bước hiện thực hóa mục tiêu tổng quát, trong phạm vi Đồ án Chuyên ngành (Giai đoạn~1), đề tài đặt ra bốn mục tiêu cụ thể sau:
 
 \begin{enumerate}
-    \item \textbf{Nghiên cứu cơ sở lý thuyết và các khung chuẩn an ninh:} Khảo sát toàn diện các khung chuẩn bảo mật chuỗi cung ứng phần mềm như NIST SSDF (SP 800-218), SLSA v1.0 (Build Environment Track); các chuẩn chứng thực và công cụ hiện hành (SBOM, in-toto, Sigstore/Cosign); cũng như công nghệ giám sát thời gian thực ở cấp độ nhân hệ điều hành (eBPF và Tetragon).
-    \item \textbf{Phân tích mô hình đe dọa (Threat Model) và đánh giá giải pháp:} Xây dựng mô hình đe dọa chi tiết đối với môi trường thực thi CI/CD runner; phân tích các kịch bản tấn công chuỗi cung ứng thực tế; từ đó lập ma trận so sánh chuyên sâu giữa các giải pháp chứng thực tĩnh và cơ chế giám sát hành vi động.
-    \item \textbf{Thiết kế kiến trúc hệ thống và mô hình dữ liệu:} Đề xuất mô hình dữ liệu bằng chứng hành vi (\textit{Runtime Build Evidence}), thiết kế cơ chế liên kết dữ liệu (correlation mechanism) giữa provenance metadata với các sự kiện runtime, đồng thời định nghĩa cấu trúc bộ chính sách an ninh (\textit{Build Security Policy}) dựa trên quy tắc cho phép/chặn (\textit{allow/deny}).
-    \item \textbf{Xây dựng thực nghiệm Prototype ban đầu:} Hiện thực hóa mô hình thử nghiệm ban đầu (\textit{Proof-of-Concept}) bằng ngôn ngữ Go gồm năm chương trình độc lập, vận hành theo kiến trúc phân tách đặc quyền với bảy định danh hệ điều hành không đặc quyền và một định danh thu thập đặc quyền. Cụ thể: \texttt{rabiv} đảm nhận giao diện quản trị và điều phối phiên giám sát hữu hạn; \texttt{rabiv-collector} thu thập telemetry từ Docker Engine và Tetragon rồi tương quan với định danh build để sinh bằng chứng hành vi; \texttt{rabiv-ingestor} tiếp nhận dữ liệu từ GitLab, xử lý kho lưu trữ trong môi trường cô lập và kết xuất mô tả artifact cùng chỉ mục; \texttt{rabiv-verifier} đánh giá bằng chứng theo bộ chính sách do quản trị viên ghim sẵn; và \texttt{rabiv-publisher} kiểm tra bản ghi quyết định tại cổng phát hành theo nguyên tắc từ chối khi thiếu căn cứ (\textit{fail-closed}). Ở giai đoạn này, chuỗi thu thập, tương quan, xử lý cô lập, đánh giá chỉ quan sát và kiểm tra fail-closed đã được cài đặt và kiểm thử; phần xác thực mật mã và thẩm quyền phát hành thực sự được thiết kế ở tầng hợp đồng và để ngỏ cho giai đoạn sau.
+    \item \textbf{Nghiên cứu cơ sở lý thuyết và công nghệ nền tảng:} Hệ thống hóa kiến thức về quy trình CI/CD, an ninh chuỗi cung ứng phần mềm, cơ chế hệ điều hành và container, các khung chuẩn bảo mật như NIST SSDF và SLSA, các phương pháp xác minh tĩnh và giám sát động, cùng các công nghệ phục vụ xây dựng hệ thống.
+    \item \textbf{Khảo sát giải pháp liên quan và phân tích hệ thống:} Đánh giá các giải pháp bảo vệ quá trình build hiện có để xác định khoảng trống nghiên cứu; phân tích bài toán, xây dựng mô hình mối đe dọa đối với môi trường thực thi CI/CD runner cũng như hệ thống kiểm chứng, và xác định các yêu cầu hệ thống.
+    \item \textbf{Thiết kế kiến trúc hệ thống và mô hình dữ liệu:} Đề xuất kiến trúc tổng thể, mô hình dữ liệu Runtime Build Evidence, cơ chế liên kết giữa siêu dữ liệu tĩnh với sự kiện runtime, cấu trúc bộ chính sách Build Security Policy và các cơ chế bảo vệ hệ thống kiểm chứng.
+    \item \textbf{Xây dựng và kiểm thử prototype ban đầu:} Hiện thực mô hình thử nghiệm trên môi trường CI/CD nhằm chứng minh tính khả thi của việc thu thập hành vi runtime trong quá trình build, liên kết với ngữ cảnh build cùng artifact, và đánh giá tuân thủ theo chính sách để phát hiện hành vi bất thường hoặc vi phạm.
 \end{enumerate}
 
 \section{Đối tượng và phạm vi nghiên cứu}
@@ -77,34 +50,21 @@ Hệ thống hướng tới việc kết hợp chặt chẽ giữa các tiêu ch
 \subsection{Đối tượng nghiên cứu}
 \label{subsec:doi-tuong-nghien-cuu}
 
-Đề tài tập trung nghiên cứu ba nhóm đối tượng cốt lõi trong chu trình build của hệ thống CI/CD, phân định rõ phạm vi lý thuyết và tập tín hiệu hiện thực ở prototype Giai đoạn~1:
+Đề tài tập trung nghiên cứu ba nhóm đối tượng cốt lõi liên quan trực tiếp đến tính toàn vẹn của quá trình build trong CI/CD pipeline:
 
 \begin{enumerate}
-    \item \textbf{Môi trường thực thi build (CI/CD Runner):} Kiến trúc, cơ chế cô lập container và vòng đời vận hành của runner ngắn hạn (\textit{ephemeral runners}) trên nền tảng CI/CD (tiêu biểu là GitLab Runner dùng Docker Engine).
-    \item \textbf{Sự kiện nhân thời gian thực (Kernel Runtime Events):} Các hành vi tầng nhân Linux thu thập qua eBPF/Tetragon \cite{tetragon2023} thuộc ba nhóm lý thuyết: vòng đời tiến trình (\texttt{execve}, \texttt{fork}, \texttt{exit}), thao tác hệ thống tệp (\texttt{openat}, \texttt{read}, \texttt{write}) và kết nối mạng (\texttt{connect}, \texttt{accept}). Trong prototype Giai đoạn~1, hệ thống thu nhận từ Tetragon các sự kiện \texttt{process\_exec}, \texttt{process\_exit}, \texttt{security\_file\_permission} (có cờ ghi), \texttt{tcp\_connect} và \texttt{rate\_limit\_info}, rồi chuẩn hóa thành tập loại sự kiện \texttt{PROCESS\_EXEC}, \texttt{PROCESS\_EXIT}, \texttt{FILE\_WRITE\_INTENT}, \texttt{TCP\_CONNECT} và \texttt{SOURCE\_LOSS} (các loại khác giữ ở \texttt{UNSUPPORTED}); các hành vi đọc tệp nhạy cảm và tiêm mã tiến trình (\texttt{ptrace}, \texttt{process\_vm\_writev}) thuộc phạm vi lý thuyết và định hướng mở rộng.
-    \item \textbf{Metadata sản phẩm và chứng thực tĩnh (Artifact Metadata \& Provenance):} Gồm SBOM (sinh bởi Syft \cite{syft2023}), chứng thực nguồn gốc SLSA Provenance v1.0 \cite{slsa2023} trên chuẩn \textit{in-toto} \cite{torres2019intoto}, và cơ chế ký số Sigstore/Cosign \cite{newman2022sigstore}. Ở Giai đoạn~1, hệ thống trích xuất và đối chiếu SBOM định dạng \texttt{syft-json} cùng cấu trúc provenance theo hồ sơ \texttt{rabiv-slsa-1.2/v1} (tương thích \texttt{slsa.dev/provenance/v1} và \textit{in-toto Statement} v0.1/v1) ở trạng thái chưa xác thực chữ ký (\texttt{UNAUTHENTICATED}); phần xác thực mật mã với Sigstore/Cosign được để ngỏ cho giai đoạn tiếp theo.
+    \item \textbf{Môi trường thực thi build trong CI/CD:} vòng đời vận hành, đặc tính ngắn hạn và cơ chế cô lập của các build runner dựa trên container trên nền tảng Linux.
+    \item \textbf{Hành vi runtime ở tầng hệ điều hành:} các hoạt động phát sinh trong quá trình biên dịch và đóng gói ở tầng nhân Linux, bao gồm vòng đời tiến trình, thao tác trên hệ thống tệp và kết nối mạng ra ngoài.
+    \item \textbf{Siêu dữ liệu build và chứng thực tĩnh của artifact:} thông tin ngữ cảnh build từ nền tảng CI/CD, danh mục thành phần phần mềm (SBOM) và thông tin nguồn gốc (provenance) gắn với sản phẩm đầu ra.
 \end{enumerate}
 
 \subsection{Phạm vi nghiên cứu}
 \label{subsec:pham-vi-nghien-cuu}
 
-Để đảm bảo tính khả thi và tập trung giải quyết trọn vẹn bài toán cốt lõi trong khuôn khổ đồ án, phạm vi nghiên cứu của đề tài được xác định rõ ràng qua các giới hạn sau:
+Nhằm bảo đảm tính tập trung và khả thi trong khuôn khổ Đồ án Chuyên ngành, phạm vi nghiên cứu của đề tài được giới hạn như sau:
 
-\begin{enumerate}
-    \item \textbf{Nội dung trọng tâm:}
-    \begin{itemize}
-        \item \textbf{Cơ chế tương quan dữ liệu (Correlation Mechanism):} Lồng ghép và liên kết mốc thời gian, ngữ cảnh tiến trình (process context) giữa provenance metadata tĩnh (SLSA, SBOM) với luồng sự kiện hành vi runtime thu thập từ eBPF/Tetragon trong quá trình thực thi build job.
-        \item \textbf{Xây dựng bộ Build Security Policy:} Thiết lập định dạng chính sách đóng và bộ quy tắc \textit{allow/deny} tường minh đối với các hành vi thực thi tiến trình, ý định ghi tệp, kết nối mạng TCP và bằng chứng tĩnh của sản phẩm.
-        \item \textbf{Xác minh tại Release Gate:} Thiết kế chuỗi kiểm tra tuân thủ tại cửa ngõ phát hành theo nguyên tắc \textit{fail-closed} (Giai đoạn~1 hiện thực lõi đánh giá chỉ quan sát và cổng kiểm tra bản ghi quyết định; việc tự động chặn hoặc cho phép đẩy artifact lên registry thuộc Giai đoạn~2).
-        \item \textbf{Thực nghiệm Prototype:} Thử nghiệm mô hình trên môi trường CI/CD đơn lẻ (single runner/container-based runner) với các bài kiểm thử kịch bản tấn công chuỗi cung ứng điển hình.
-    \end{itemize}
-
-    Môi trường triển khai được xác định cụ thể: hệ điều hành Ubuntu Server 24.04 amd64 với systemd, cgroups v2 và hệ thống tệp ext4 gốc của máy ảo; GitLab là nhà cung cấp CI duy nhất trong phiên bản hợp đồng dữ liệu v1; Docker Engine là container runtime và Tetragon là nguồn telemetry tầng nhân. Các nền tảng CI/CD khác và môi trường điều phối phân tán nằm ngoài phạm vi của giai đoạn này.
-
-    \item \textbf{Các nội dung nằm ngoài phạm vi (Out-of-scope):}
-    \begin{itemize}
-        \item \textbf{Không xây dựng lại công cụ ký số hay chuẩn chứng thực tĩnh:} Đề tài tái sử dụng các công cụ và chuẩn nguồn mở hiện có như Syft (Anchore) để sinh SBOM và định dạng \textit{in-toto}/SLSA provenance (phần ký số và xác thực mật mã với Sigstore/Cosign được định hướng tích hợp ở giai đoạn tiếp theo).
-        \item \textbf{Không tái phát triển eBPF monitor hay Linux kernel driver:} Đề tài tận dụng trực tiếp engine eBPF và khả năng quan sát của Tetragon (Isovalent/CNCF) để thu thập sự kiện nhân mà không tự phát triển module eBPF từ đầu.
-        \item \textbf{Chưa mở rộng sang môi trường phân tán phức tạp ở giai đoạn đầu:} Trong phạm vi đồ án chuyên ngành, hệ thống chưa triển khai thử nghiệm trên các cụm build runner phân tán quy mô lớn (như Kubernetes-based runner cluster).
-    \end{itemize}
-\end{enumerate}
+\begin{itemize}
+    \item \textbf{Phạm vi vấn đề tập trung giải quyết:} Đề tài tập trung vào bài toán thu thập và liên kết ngữ cảnh giữa sự kiện hành vi runtime ở tầng hệ điều hành với siêu dữ liệu build và bằng chứng tĩnh của artifact; mô hình hóa bằng chứng hành vi runtime; và xây dựng cơ chế đánh giá tuân thủ theo chính sách bảo mật nhằm phát hiện hành vi bất thường hoặc vi phạm trong quá trình build.
+    \item \textbf{Môi trường nghiên cứu:} Đề tài khảo sát và thử nghiệm trên môi trường CI/CD sử dụng build runner chạy container đơn lẻ trên nền tảng Linux. Việc mở rộng sang các nền tảng CI/CD khác hoặc hạ tầng build phân tán quy mô lớn (như cụm runner trên Kubernetes) nằm ngoài phạm vi giai đoạn này.
+    \item \textbf{Các nội dung nằm ngoài phạm vi:} Đề tài không xây dựng lại cơ chế giám sát tầng nhân hay các công cụ tạo SBOM và ký số sẵn có, mà kế thừa các chuẩn và nền tảng mã nguồn mở hiện hành để tập trung vào bài toán liên kết bằng chứng và kiểm chứng tuân thủ. Bên cạnh đó, việc tích hợp xác thực mật mã đầy đủ và triển khai cơ chế tự động chặn phát hành ở mức vận hành thực tế (Dynamic Release Gate) được định hướng cho giai đoạn luận văn tốt nghiệp.
+\end{itemize}
