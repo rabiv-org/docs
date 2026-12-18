@@ -9,229 +9,156 @@
 \section{Quy trình CI/CD}
 \label{sec:quytrinh-cicd}
 
-\subsubsection*{Mô hình thực thi tác vụ CI/CD: Ephemeral Runners và Persistent Runners}
-\label{subsec:ephemeral-vs-persistent-runners}
+Tích hợp liên tục và chuyển giao liên tục (CI/CD) là mô hình tự động hóa chuỗi thao tác từ thời điểm mã nguồn thay đổi đến khi tạo ra sản phẩm phần mềm sẵn sàng phát hành. Một CI/CD pipeline điển hình bao gồm các giai đoạn nối tiếp nhau: tiếp nhận mã nguồn từ hệ thống quản lý phiên bản, cài đặt dependencies, biên dịch mã nguồn, chạy kiểm thử tự động, đóng gói artifact và phân phối tới kho lưu trữ hoặc môi trường triển khai. Về mặt kiến trúc, hệ thống CI/CD thường tách thành hai phần: bộ điều phối chịu trách nhiệm kích hoạt pipeline, lập lịch thực thi và lưu trữ metadata của job, và các máy thực thi tác vụ (build runner) trực tiếp chạy kịch bản build trong môi trường tính toán cụ thể.
 
-Trong kiến trúc của các hệ thống CI/CD, trình thực thi tác vụ (\textit{build runner} hoặc \textit{agent}) đóng vai trò là môi trường tính toán trực tiếp nhận lệnh, tải mã nguồn, nạp các gói phụ thuộc và tiến hành biên dịch ứng dụng. Dựa trên vòng đời và phương thức quản lý trạng thái, hạ tầng thực thi runner hiện nay được chia thành hai mô hình vận hành chính: \textit{Persistent Runners} (runner tồn tại dài hạn) và \textit{Ephemeral Runners} (runner ngắn hạn/phi trạng thái).
+Dựa trên vòng đời và cách quản lý trạng thái môi trường thực thi, build runner được phân thành hai mô hình chính:
+\begin{itemize}
+    \item \textbf{Persistent runner:} được triển khai cố định trên máy chủ vật lý hoặc máy ảo và thực thi nối tiếp nhiều job khác nhau. Mô hình này giúp rút ngắn thời gian build nhờ tái sử dụng bộ nhớ đệm, dependencies và container image đã tải sẵn. Tuy nhiên, việc dùng chung môi trường giữa các lần chạy tạo ra nguy cơ lây nhiễm chéo (\textit{cross-job contamination}): nếu một job bị xâm phạm, mã độc có thể chỉnh sửa tệp hệ thống, ẩn náu lâu dài hoặc đánh cắp thông tin xác thực của các job chạy sau trên cùng máy chủ.
+    \item \textbf{Ephemeral runner:} được khởi tạo theo nhu cầu dưới dạng container hoặc máy ảo nhẹ khi có job mới và hủy hoàn toàn ngay sau khi job kết thúc. Nhờ bắt đầu mỗi lượt build từ trạng thái sạch, mô hình này loại bỏ khả năng mã độc tồn lưu lâu dài trên hệ thống tệp của runner và là điều kiện quan trọng để bảo đảm tính cô lập giữa các lượt build. Ngược lại, vòng đời ngắn — thường chỉ kéo dài từ vài giây đến vài phút — khiến các công cụ giám sát định kỳ hoặc dựa trên phân tích hành vi dài hạn như EDR truyền thống khó theo dõi kịp các hoạt động diễn ra trong quá trình build.
+\end{itemize}
 
-\begin{enumerate}
-    \item \textbf{Mô hình Runner tồn tại dài hạn (Persistent / Self-hosted Runners):}
-    \begin{itemize}
-        \item \textit{Đặc điểm:} Runner được triển khai trên các máy chủ vật lý hoặc máy ảo (VM) cố định, duy trì hoạt động liên tục qua nhiều lượt build khác nhau.
-        \item \textit{Ưu điểm:} Tối ưu thời gian thực thi nhờ khả năng tái sử dụng bộ nhớ đệm (\textit{build cache}), các tệp phụ thuộc và hình ảnh container đã tải sẵn từ các lượt build trước.
-        \item \textit{Rủi ro an ninh:} Tồn tại nguy cơ nhiễm độc chéo giữa các tác vụ (\textit{cross-job contamination}). Nếu một lượt build bị chèn mã độc, mã độc đó có thể ghi đè các tệp hệ thống, cài cửa sau hoặc đánh cắp thông tin xác thực của các lượt build tiếp theo cùng chạy trên máy chủ đó.
-    \end{itemize}
-
-    \item \textbf{Mô hình Runner ngắn hạn (Ephemeral / Stateless Runners):}
-    \begin{itemize}
-        \item \textit{Đặc điểm:} Runner được khởi tạo tự động theo nhu cầu (\textit{on-demand}) dưới dạng container hoặc máy ảo siêu nhẹ ngay khi có sự kiện trigger pipeline, và sẽ bị tiêu hủy hoàn toàn (\textit{destroyed}) ngay sau khi công việc kết thúc.
-        \item \textit{Ưu điểm an ninh:} Đảm bảo tính sạch sẽ và bất biến của môi trường. Mỗi lượt build đều bắt đầu từ một trạng thái chuẩn (\textit{clean slate}), loại bỏ hoàn toàn khả năng mã độc ẩn náu lâu dài trên hệ thống tệp của runner.
-        \item \textit{Thách thức đối với công tác giám sát:} Do vòng đời của ephemeral runner chỉ kéo dài trong vài phút hoặc vài giây, các giải pháp an toàn thông tin truyền thống—như phần mềm diệt mã độc hay agent EDR (Endpoint Detection and Response) vốn đòi hỏi thời gian khởi tạo và quét định kỳ—hoàn toàn không kịp thu thập dữ liệu hành vi. Điều này tạo ra một ``vùng mù'' an ninh (\textit{blind spot}) lớn trong suốt thời gian tiến trình build diễn ra.
-    \end{itemize}
-\end{enumerate}
-
-Xu hướng an ninh mạng hiện đại (đặc biệt là yêu cầu SLSA Build Level 3) đều bắt buộc sử dụng mô hình Ephemeral Runners để đảm bảo tính cô lập độc lập. Việc nắm vững đặc tính ngắn hạn này là cơ sở để thiết kế giải pháp giám sát runtime: bộ công cụ giám sát phải có khả năng khởi tạo cực nhanh, can thiệp trực tiếp ở cấp độ nhân hệ điều hành (kernel-level) mà không làm suy giảm hiệu năng của runner.
-
-\subsubsection*{Bối cảnh hạ tầng điện toán đám mây và phạm vi triển khai}
-\label{subsec:ha-tang-cloud-cicd}
-
-Trên hạ tầng điện toán đám mây hiện đại, các hệ thống CI/CD tận dụng năng lực cấp phát tự động để khởi tạo \textit{ephemeral runners}, phân phối sản phẩm kèm siêu dữ liệu bảo mật (SBOM, provenance, chữ ký số) qua các kho lưu trữ chuẩn OCI, và tách biệt quyền hạn thông qua cơ chế danh tính ngắn hạn. Theo \textit{Mô hình trách nhiệm chia sẻ (Shared Responsibility Model)}, nhà cung cấp hạ tầng bảo vệ lớp vật lý và ảo hóa, còn tổ chức phát triển phần mềm phải tự bảo đảm tính toàn vẹn của cấu hình runner, hình ảnh container nền tảng và toàn bộ quá trình build diễn ra bên trong. Tính chất ngắn hạn và tự động hóa cao khiến các cơ chế phòng thủ biên truyền thống kém hiệu quả, củng cố nhu cầu giám sát trực tiếp ở tầng nhân gắn với từng lượt build.
-
-\textbf{Phạm vi triển khai của đồ án:} Để bảo đảm mọi tuyên bố bảo mật đều gắn với một môi trường đã được kiểm thử thực tế, cấu hình thực nghiệm của đồ án được thu hẹp về một máy ảo Ubuntu Server 24.04 amd64 với \texttt{systemd}, \texttt{cgroup v2} và hệ thống tệp \texttt{ext4}; GitLab là nhà cung cấp CI duy nhất trong phiên bản hợp đồng dữ liệu v1; Docker Engine là container runtime và Tetragon là nguồn telemetry tầng nhân.
+Xét trên góc độ an ninh, môi trường build runner giữ vị trí đặc biệt nhạy cảm vì vừa trực tiếp xử lý mã nguồn và thư viện bên thứ ba, vừa nắm giữ nhiều thông tin xác thực để truy cập kho mã nguồn riêng, kho lưu trữ artifact hoặc dịch vụ ký số, đồng thời thường cần kết nối mạng ra ngoài để tải dependencies. Trong mô hình trách nhiệm chia sẻ trên hạ tầng điện toán đám mây, nhà cung cấp hạ tầng chịu trách nhiệm bảo vệ lớp vật lý và ảo hóa nền, còn tổ chức phát triển phần mềm phải tự bảo đảm tính toàn vẹn của cấu hình runner, image nền tảng và toàn bộ quá trình biên dịch diễn ra bên trong. Do tính chất ngắn hạn và tự động hóa cao của quy trình CI/CD hiện đại, các biện pháp bảo vệ biên truyền thống không đủ để kiểm soát rủi ro phát sinh ngay trong lúc build, đặt ra nhu cầu giám sát trực tiếp gắn với từng lượt thực thi.
 
 \section{An ninh chuỗi cung ứng phần mềm}
 \label{sec:anninh-chuoicungung}
 \label{subsec:supply-chain-taxonomy}
 
-Nền tảng lý thuyết của lĩnh vực bắt nguồn từ \textbf{Reflections on Trusting Trust} của Thompson \cite{thompson1984trusting}, chỉ ra không thể chỉ dựa vào mã nguồn để tin tệp nhị phân nếu bản thân quá trình biên dịch bị nhiễm. Về mặt thực nghiệm, \textbf{Backstabber's Knife Collection} \cite{ohm2020backstabber} phân tích 174 sự cố chuỗi cung ứng mã nguồn mở (nổi bật là kịch bản cài đặt độc hại), còn \textbf{SoK: Taxonomy of Attacks on Open-Source Software Supply Chains} của Ladisa và cộng sự \cite{ladisa2023sok} hệ thống hóa 107 véc-tơ tấn công và chỉ rõ lớp phòng thủ giai đoạn \textit{build} hiện chỉ dừng ở provenance/ký số mà \textbf{thiếu quan sát hành vi runtime}. Về phía phòng thủ, các khung chuẩn trình bày ở mục~\ref{subsec:in-toto} và mục~\ref{sec:xacminh-tinh} đều mới xác minh dữ liệu khai báo thay vì hành vi thực thi thực tế.
+Chuỗi cung ứng phần mềm bao gồm toàn bộ các thành phần, công cụ, hạ tầng và quy trình tham gia vào việc xây dựng, đóng gói và phân phối sản phẩm phần mềm, từ kho mã nguồn, dependencies bên thứ ba, hệ thống CI/CD và trình biên dịch tới kho lưu trữ artifact và người dùng cuối. Tính an toàn của sản phẩm cuối cùng phụ thuộc vào tính toàn vẹn của toàn bộ chuỗi mắt xích này: một sự xâm phạm tại bất kỳ khâu trung gian nào đều có thể lan truyền trực tiếp sang artifact được phân phối rộng rãi.
+
+Các nghiên cứu nền tảng đều chỉ rõ rủi ro trọng yếu nằm ở giai đoạn build: Thompson \cite{thompson1984trusting} khẳng định không thể tin cậy tệp nhị phân chỉ dựa vào mã nguồn nếu quá trình biên dịch bị xâm phạm; các khảo sát thực nghiệm và hệ thống hóa tấn công chuỗi cung ứng mã nguồn mở \cite{ohm2020backstabber, ladisa2023sok} cũng cho thấy các biện pháp phòng thủ ở giai đoạn build hiện chủ yếu dừng ở metadata khai báo và chữ ký số mà thiếu lớp quan sát hành vi runtime.
+
+Trong bối cảnh CI/CD, các tấn công hướng vào giai đoạn build thường rơi vào ba nhóm chính: (i) nhiễm độc dependencies thông qua gói giả mạo, chiếm đoạt tài khoản bảo trì hoặc \textit{dependency confusion} \cite{birsan2021dependency}; (ii) thực thi mã độc qua kịch bản cài đặt hoặc cấu hình pipeline (\textit{Poisoned Pipeline Execution} \cite{owasp_cicd}) nhằm đánh cắp thông tin bí mật hoặc sửa đổi đầu ra; và (iii) can thiệp trực tiếp vào tiến trình biên dịch hoặc đóng gói trước khi ký số. Do hành vi xâm hại diễn ra ngay trong thời điểm thực thi, các phương pháp chỉ dựa trên kiểm tra tĩnh và metadata khai báo (mục~\ref{sec:xacminh-tinh}) khó phát hiện đầy đủ.
 
 \section{Cơ sở hệ điều hành và môi trường container}
 \label{sec:coso-hdh-container}
-\label{sec:kien-truc-linux-kernel}
 
-Trong hệ điều hành Linux, nhân (\textit{kernel}) là lớp trung gian duy nhất điều phối tài nguyên phần cứng cho mọi ứng dụng phía trên. Mọi thao tác của tiến trình build — đọc mã nguồn, tải thư viện, sinh tiến trình con hay ghi tệp đầu ra — đều phải đi qua sự kiểm soát của nhân, biến tầng nhân thành vị trí quan sát toàn cục và khó bị qua mặt nhất.
+Trong hệ điều hành Linux, nhân là lớp trung gian duy nhất quản lý tài nguyên phần cứng và điều phối mọi hoạt động của ứng dụng phía trên. Mọi thao tác phát sinh trong quá trình build — từ khởi chạy trình biên dịch, đọc mã nguồn, cài đặt dependencies cho tới ghi artifact và mở kết nối mạng — đều đi qua tầng nhân, tạo thành nền tảng kỹ thuật cho cả cơ chế cô lập môi trường thực thi lẫn cơ chế giám sát hành vi runtime.
 
-\subsubsection*{Công nghệ Container và cơ chế cô lập môi trường thực thi}
-\label{subsec:container-isolation}
-
-Để đáp ứng yêu cầu khởi tạo nhanh và tính chất ngắn hạn (\textit{ephemeral}) của các hạ tầng CI/CD hiện đại, phần lớn các build runner đều được đóng gói và vận hành dưới dạng container. Khác với máy ảo truyền thống (Virtual Machines) vốn ảo hóa toàn bộ phần cứng và chạy một nhân hệ điều hành (guest OS) độc lập, container thực hiện ảo hóa ở cấp độ hệ điều hành (\textit{OS-level virtualization}), cho phép nhiều môi trường thực thi cô lập cùng chia sẻ chung một nhân Linux của máy chủ vật lý (\textit{host kernel}).
-
-Về mặt kỹ thuật, tính cô lập và kiểm soát tài nguyên của một container được xây dựng dựa trên hai cơ chế cốt lõi của nhân Linux:
-
-\begin{itemize}
-    \item \textbf{Linux Namespaces (Phân tách không gian hiển thị):} Cơ chế này giới hạn phạm vi tài nguyên hệ thống mà một nhóm tiến trình có thể ``nhìn thấy'' và tương tác. Trong môi trường CI/CD runner, các namespace quan trọng bao gồm:
-    \begin{itemize}
-        \item \textit{PID Namespace:} Cô lập không gian định danh tiến trình. Tiến trình gốc bên trong container mang mã số \texttt{PID 1}, hoàn toàn tách biệt với các tiến trình của hệ thống chủ và các container khác.
-        \item \textit{Mount (MNT) Namespace:} Cô lập cấu trúc cây thư mục và các điểm gắn kết hệ thống tệp (\textit{filesystem mount points}), đảm bảo tiến trình build chỉ truy cập được vào hệ thống tệp của chính image đó.
-        \item \textit{Network (NET) Namespace:} Cung cấp ngăn xếp mạng (network stack), giao diện mạng ảo, bảng định tuyến và cổng kết nối độc lập cho từng lượt build.
-        \item \textit{IPC, UTS và User Namespaces:} Phân tách bộ nhớ chia sẻ liên tiến trình, tên máy chủ (\textit{hostname}) và ánh xạ quyền người dùng (\textit{UID/GID}) giữa bên trong container với máy chủ nền.
-    \end{itemize}
-    \item \textbf{Control Groups (cgroups — Kiểm soát và phân nhóm tài nguyên):} Nếu namespaces quyết định tiến trình được phép nhìn thấy gì, thì \texttt{cgroups} giới hạn và đo lường lượng tài nguyên phần cứng (CPU, RAM, băng thông đĩa I/O, mạng) mà tập hợp tiến trình đó được phép tiêu thụ. Quan trọng hơn đối với bài toán giám sát an ninh, hệ thống phân cấp của \texttt{cgroups} (đặc biệt là \texttt{cgroup v2}) cung cấp một định danh duy nhất cho toàn bộ cây tiến trình thuộc cùng một container. Đây chính là cơ sở dữ liệu ngữ cảnh giúp các công cụ tầng nhân như eBPF/Tetragon gom nhóm và truy vết chính xác mọi tiến trình con phát sinh từ một build job cụ thể.
-\end{itemize}
-
-\textbf{Kiến trúc Container Runtime theo chuẩn OCI:}
-Theo đặc tả của Sáng kiến Container Mở (Open Container Initiative — OCI), quá trình khởi tạo và quản lý vòng đời container được phân tách thành hai tầng rõ rệt:
-\begin{enumerate}
-    \item \textbf{High-level Runtime (như \texttt{containerd}, Docker Engine):} Đảm nhiệm việc tải container image từ registry, giải nén các lớp hệ thống tệp (overlayfs), thiết lập cấu hình mạng và quản lý vòng đời tổng thể của container.
-    \item \textbf{Low-level Runtime (như \texttt{runc}, \texttt{crun}):} Nhận tệp cấu hình đặc tả (\texttt{config.json}) từ high-level runtime, sau đó trực tiếp gọi các lời gọi hệ thống (\textit{system calls}) của nhân Linux như \texttt{clone()}, \texttt{unshare()} và \texttt{pivot\_root()} để thiết lập namespaces, cấu hình cgroups và khởi chạy tiến trình chính của container.
-\end{enumerate}
-
-\textbf{Rủi ro bảo mật trong môi trường Build Container:}
-Mặc dù mang lại hiệu năng vượt trội, việc dùng chung nhân hệ điều hành khiến ranh giới cô lập của container mỏng manh hơn máy ảo. Trong thực tế triển khai CI/CD, nhu cầu đóng gói ứng dụng thành Docker image ngay bên trong một containerized runner thường dẫn tới hai mô hình cấu hình tiềm ẩn nguy cơ nghiêm trọng:
-\begin{itemize}
-    \item \textbf{Gắn kết Docker Socket (\texttt{/var/run/docker.sock} mounting):} Cho phép tiến trình bên trong container giao tiếp trực tiếp với Docker daemon của máy chủ nền. Kẻ tấn công chỉ cần thực thi một lệnh khởi tạo container mới gắn kèm thư mục gốc (\texttt{/}) của máy chủ là có thể chiếm trọn quyền kiểm soát hệ thống (\textit{container escape}).
-    \item \textbf{Chế độ đặc quyền (\texttt{--privileged} / Docker-in-Docker):} Vô hiệu hóa phần lớn các cơ chế bảo vệ của namespaces và Linux Capabilities, cho phép tiến trình build truy cập trực tiếp vào các thiết bị phần cứng và nạp module vào nhân hệ điều hành.
-\end{itemize}
-
-Việc hiểu rõ cơ chế phân tách qua \texttt{namespaces}, gom nhóm qua \texttt{cgroups} và các điểm yếu đặc thù của môi trường container là tiền đề kỹ thuật bắt buộc để thiết kế các quy tắc giám sát tầng nhân, giúp hệ thống phân biệt rạch ròi giữa hành vi biên dịch hợp lệ và hành vi leo thang đặc quyền hoặc thoát ly container.
-
-\subsubsection*{Phân tách không gian thực thi và lời gọi hệ thống (System Calls)}
-\label{subsec:user-vs-kernel-space}
+\subsubsection*{Tiến trình và system call trong Linux}
 \label{subsec:system-calls}
 
-Linux phân tách quyền thực thi thành hai miền độc lập: \textbf{Không gian người dùng (User Space)} — nơi chạy các ứng dụng, runner và trình biên dịch với quyền hạn bị giới hạn — và \textbf{Không gian nhân (Kernel Space)}, nơi mã nhân và trình điều khiển có toàn quyền truy xuất bộ nhớ, bảng tiến trình, hệ thống tệp và ngăn xếp mạng. Để yêu cầu tác vụ đặc quyền, tiến trình User Space buộc phải chuyển ngữ cảnh vào nhân thông qua giao diện \textbf{Lời gọi hệ thống (System Calls — Syscalls)}.
-
-Các công cụ giám sát thuần User Space (như ghi log ứng dụng hay chèn thư viện qua \texttt{LD\_PRELOAD}) có thể bị mã độc vô hiệu hóa bằng lời gọi hệ thống trực tiếp (\textit{direct syscall}) hoặc giả mạo nhật ký. Ngược lại, đặt điểm quan sát bên trong Kernel Space bảo đảm mọi tương tác tài nguyên của tiến trình build đều được ghi nhận khách quan. Trong bài toán giám sát CI/CD, các syscall trọng yếu được gom thành ba nhóm hành vi chính:
+Linux tách biệt quyền thực thi thành hai miền độc lập: \textbf{user space}, nơi các ứng dụng, build runner và trình biên dịch chạy với quyền hạn bị giới hạn; và \textbf{kernel space}, nơi mã nhân nắm toàn quyền truy cập bộ nhớ, bảng tiến trình, hệ thống tệp và ngăn xếp mạng. Mọi yêu cầu tác vụ đặc quyền từ tiến trình ở user space đều phải chuyển ngữ cảnh vào nhân thông qua giao diện \textbf{system call}. Khác với cơ chế giám sát thuần user space vốn có thể bị qua mặt bởi lời gọi system call trực tiếp hoặc sửa đổi nhật ký ứng dụng, quan sát tại tầng nhân ghi nhận khách quan ba nhóm hành vi chính trong quá trình build:
 \begin{itemize}
-    \item \textbf{Khởi tạo và điều phối tiến trình} (\texttt{execve}, \texttt{execveat}, \texttt{clone}, \texttt{fork}, \texttt{ptrace}): phát hiện kịch bản cài đặt tự ý kích hoạt trình thông dịch lạ (\texttt{/bin/sh}, \texttt{curl}, \texttt{python}) hoặc tiêm mã vào tiến trình khác.
-    \item \textbf{Truy xuất và sửa đổi hệ thống tệp} (\texttt{openat}, \texttt{read}, \texttt{write}, \texttt{unlinkat}, \texttt{renameat2}, \texttt{chmod}): phát hiện hành vi đọc tệp nhạy cảm (\texttt{\~{}/.ssh/*}, \texttt{.env}) hoặc chỉnh sửa tệp đầu ra sau khi biên dịch.
-    \item \textbf{Thiết lập và truyền tải mạng} (\texttt{socket}, \texttt{connect}, \texttt{sendto}, \texttt{bind}, \texttt{accept4}): giám sát kết nối mạng ra ngoài (\textit{egress}) tới địa chỉ ngoài danh sách cho phép nhằm phát hiện rò rỉ bí mật hoặc kết nối điều khiển ngược.
+    \item \textbf{Vòng đời và điều phối tiến trình} (\texttt{execve}, \texttt{execveat}, \texttt{clone}, \texttt{fork}, \texttt{ptrace}): phản ánh việc khởi chạy trình biên dịch, shell, công cụ tải mạng hoặc thao tác can thiệp bộ nhớ tiến trình khác.
+    \item \textbf{Thao tác trên hệ thống tệp} (\texttt{openat}, \texttt{read}, \texttt{write}, \texttt{unlinkat}, \texttt{renameat2}, \texttt{chmod}): ghi nhận hành vi đọc tệp chứa thông tin nhạy cảm hoặc sửa đổi tệp đầu ra trong quá trình đóng gói.
+    \item \textbf{Thiết lập và truyền tải mạng} (\texttt{socket}, \texttt{connect}, \texttt{sendto}, \texttt{bind}, \texttt{accept4}): phản ánh các kết nối ra ngoài nhằm tải dependencies, truyền dữ liệu nhạy cảm ra bên ngoài hoặc mở kênh điều khiển ngược.
 \end{itemize}
 
-\subsubsection*{Truy vết ngữ cảnh tiến trình qua cấu trúc nhân}
-\label{subsec:process-lineage-context}
+Trong nhân Linux, mỗi tiến trình được quản lý thông qua cấu trúc \texttt{task\_struct} lưu trữ \texttt{PID}/\texttt{TGID}, liên kết tới tiến trình cha (\texttt{PPID}) và thông tin đặc quyền. Khi truy vết \textit{process lineage} trên một máy chủ có nhiều tiến trình ngắn hạn chạy đồng thời, cần xử lý hai đặc thù của hệ điều hành: nhân có thể tái sử dụng \texttt{PID} ngay sau khi một tiến trình kết thúc (\textit{PID reuse}), và nếu tiến trình cha trung gian thoát sớm (\textit{orphan process}), tiến trình con sẽ được gán lại cho tiến trình gốc (\texttt{PID 1}) hoặc \texttt{subreaper}, làm đứt chuỗi \texttt{PPID} nếu chỉ đọc trạng thái tĩnh trong \texttt{/proc}.
 
-Do nhân Linux quan sát đồng thời mọi tiến trình trên máy chủ nền (\texttt{systemd}, \texttt{sshd}, \texttt{containerd} và nhiều runner chạy song song), việc tách riêng bằng chứng của một lượt build dựa vào hai cấu trúc nội tại của nhân:
+\subsubsection*{Linux namespaces, cgroups và môi trường container}
+\label{subsec:container-isolation}
 
-\begin{enumerate}
-    \item \textbf{Cấu trúc \texttt{task\_struct} và Cây phả hệ (Process Lineage):} Mỗi tiến trình được biểu diễn bởi \texttt{struct task\_struct}, lưu giữ \texttt{PID}/\texttt{TGID}, con trỏ tiến trình cha (\texttt{parent}/\texttt{PPID}) và thông tin đặc quyền (\texttt{UID}, \texttt{GID}, \textit{Linux Capabilities}). Nếu một tiến trình cha trung gian kết thúc sớm (\textit{orphan process}), tiến trình con sẽ bị gán lại cho tiến trình gốc (\texttt{PID 1} hoặc \texttt{subreaper}), làm đứt chuỗi \texttt{PPID}; do đó phả hệ phải được ghi nhận liên tục theo thời gian thực ngay tại thời điểm gọi \texttt{execve}/\texttt{clone}.
-    \item \textbf{Liên kết ngữ cảnh container qua \texttt{cgroup v2} và PID Namespace:} Như đã nêu ở phần công nghệ container (mục~\ref{subsec:container-isolation}), tiến trình bên trong container mang \texttt{PID = 1} cục bộ nhưng có PID khác trên không gian nhân toàn cục. Khi container runtime tạo nút nhánh chuyên biệt trong cây \texttt{cgroup v2}, nhân gán một mã định danh 64-bit duy nhất (\texttt{cgroup\_id}) mà chương trình eBPF truy xuất được với độ phức tạp $O(1)$ ngay lúc phát sinh sự kiện \cite{gregg2019bpf, tetragon2023}. Kết hợp định danh container cùng ngữ cảnh namespace cho phép lọc nhiễu máy chủ nền và quy kết chính xác sự kiện về đúng lượt build.
-\end{enumerate}
+Khác với máy ảo truyền thống vốn ảo hóa phần cứng và chạy nhân hệ điều hành riêng, container thực hiện ảo hóa ở cấp độ hệ điều hành, cho phép nhiều môi trường thực thi cô lập cùng chia sẻ một nhân Linux của máy chủ. Nhờ chi phí khởi tạo thấp, container là nền tảng phổ biến cho các ephemeral runner. Cơ chế cô lập của container dựa trên hai thành phần cốt lõi của nhân Linux:
+\begin{itemize}
+    \item \textbf{Linux namespaces:} cô lập phạm vi tài nguyên hệ thống mà một nhóm tiến trình có thể quan sát và tương tác. Các namespace quan trọng trong môi trường build gồm \texttt{PID} (tách không gian định danh tiến trình, trong đó tiến trình gốc bên trong container mang \texttt{PID 1} cục bộ nhưng có \texttt{PID} khác trên máy chủ), \texttt{Mount} (cô lập cây thư mục và các điểm mount), \texttt{Network} (cung cấp ngăn xếp mạng, giao diện ảo và bảng định tuyến độc lập), cùng \texttt{IPC}, \texttt{UTS} và \texttt{User}.
+    \item \textbf{cgroups:} giới hạn và đo lường tài nguyên phần cứng (CPU, bộ nhớ, băng thông I/O, số lượng tiến trình) mà một tập tiến trình được phép tiêu thụ. Đặc biệt, hệ thống phân cấp \texttt{cgroup v2} gán cho mỗi container một nút nhánh có mã định danh duy nhất (\texttt{cgroup\_id}) mà tầng nhân truy xuất được trực tiếp tại thời điểm phát sinh sự kiện \cite{gregg2019bpf}, tạo cơ sở ngữ cảnh để phân tách hoạt động của từng container khỏi các tiến trình nền trên máy chủ.
+\end{itemize}
+
+Theo đặc tả của chuẩn OCI, việc khởi tạo và quản lý vòng đời container được tách thành hai tầng: \textit{high-level runtime} đảm nhiệm tải container image, thiết lập lớp hệ thống tệp và quản lý trạng thái tổng thể; trong khi \textit{low-level runtime} đọc đặc tả cấu hình và gọi trực tiếp các system call như \texttt{clone}, \texttt{unshare}, \texttt{pivot\_root} để thiết lập namespaces, cấu hình cgroups và khởi chạy tiến trình chính.
+
+Do dùng chung nhân hệ điều hành với máy chủ, ranh giới cô lập của container mỏng hơn máy ảo. Khi build container được cấp cấu hình đặc quyền cao — chẳng hạn chia sẻ trực tiếp Docker socket hoặc chạy ở chế độ \texttt{--privileged} — các cơ chế cô lập này bị suy yếu đáng kể, làm tăng nguy cơ leo thang đặc quyền và thoát ly container.
+
+\subsubsection*{Cơ chế kiểm soát đặc quyền ở mức hệ điều hành}
+\label{subsec:privilege-control}
+
+Bên cạnh cơ chế cô lập container, nhân Linux cung cấp hệ thống kiểm soát đặc quyền nhiều lớp làm cơ sở cho nguyên tắc đặc quyền tối thiểu trong các hệ thống bảo mật:
+\begin{itemize}
+    \item \textbf{Định danh \texttt{UID}/\texttt{GID} và quyền hệ thống tệp:} mỗi tiến trình gắn với định danh người dùng (\texttt{UID}), nhóm chính (\texttt{GID}) và tập nhóm bổ sung nhằm kiểm soát quyền đọc, ghi, thực thi trên tệp và thư mục. Việc phân tách chức năng thành các tài khoản hệ điều hành riêng kết hợp phân quyền thư mục chặt chẽ giúp giới hạn phạm vi ảnh hưởng khi một thành phần bị xâm phạm.
+    \item \textbf{Linux capabilities:} thay vì phân chia nhị phân giữa người dùng thường và toàn quyền \texttt{root}, nhân Linux tách đặc quyền quản trị thành các capability nhỏ, độc lập (như quyền cấu hình mạng, mount hệ thống tệp hoặc gỡ lỗi tiến trình \texttt{CAP\_SYS\_PTRACE}). Nhờ đó, một tiến trình xử lý dữ liệu không tin cậy có thể vận hành với tập capability rỗng.
+    \item \textbf{Chống leo thang đặc quyền (\texttt{NoNewPrivileges}):} thuộc tính \texttt{NoNewPrivs} ở mức tiến trình ngăn tiến trình và mọi tiến trình con của nó nhận thêm đặc quyền thông qua các tệp nhị phân có bit \texttt{setuid}/\texttt{setgid} hoặc file capability, bảo toàn ranh giới đặc quyền trong suốt vòng đời thực thi.
+\end{itemize}
 
 \section{Các khung chuẩn bảo mật chuỗi cung ứng}
 \label{sec:khungchuan-baomat}
 \label{sec:chuoicungung}
 
-\subsubsection*{Khung NIST SSDF (SP 800-218) và các khuyến nghị bảo vệ môi trường build}
+\subsubsection*{NIST SSDF (SP 800-218)}
 \label{subsec:nist-ssdf}
 
-Khung chuẩn An toàn Phát triển Phần mềm (\textit{Secure Software Development Framework — SSDF}, mã hiệu NIST SP 800-218) \cite{souppaya2022} là bộ khung hướng dẫn cốt lõi nhằm giảm thiểu rủi ro lỗ hổng chuỗi cung ứng phần mềm. SSDF tổ chức theo mô hình hướng kết quả với bốn nhóm thực tiễn (PO, PS, PW, RV), trong đó bốn yêu cầu kỹ thuật liên quan trực tiếp đến bảo vệ hạ tầng build gồm:
+NIST SSDF (NIST SP 800-218) \cite{souppaya2022} là bộ khung hướng dẫn chuẩn hóa các thực tiễn phát triển phần mềm an toàn nhằm giảm thiểu rủi ro lỗ hổng trong chuỗi cung ứng phần mềm. Khung này được tổ chức thành bốn nhóm thực tiễn (PO, PS, PW, RV), trong đó các yêu cầu liên quan trực tiếp đến bảo vệ môi trường và quá trình build gồm:
 \begin{itemize}
-    \item \textbf{PO.3 (Chuỗi công cụ hỗ trợ):} Tích hợp kiểm tra an ninh tự động vào pipeline và xác minh tính toàn vẹn của chuỗi công cụ (\textit{toolchain integrity}).
-    \item \textbf{PO.5 (Môi trường phát triển an toàn):} Cô lập tách biệt giữa môi trường phát triển, kiểm thử, build và phân phối (PO.5.1), đồng thời gia cố build runner theo nguyên tắc đặc quyền tối thiểu (PO.5.2).
-    \item \textbf{PS.1 (Bảo vệ mã nguồn và cấu hình):} Kiểm soát truy cập chặt chẽ kho mã nguồn, tệp cấu hình pipeline-as-code và áp dụng ký số commit.
-    \item \textbf{PW.6 (Bảo vệ tiến trình build):} Duy trì trình biên dịch/đóng gói được vá lỗi và kích hoạt các cờ bảo vệ bộ nhớ mức HĐH.
+    \item \textbf{PO.3:} tích hợp công cụ kiểm tra an ninh tự động vào pipeline và xác minh tính toàn vẹn của chuỗi công cụ build.
+    \item \textbf{PO.5:} tách biệt môi trường phát triển, kiểm thử, build và phân phối (PO.5.1), đồng thời bảo vệ hạ tầng build theo nguyên tắc đặc quyền tối thiểu (PO.5.2).
+    \item \textbf{PS.1:} kiểm soát truy cập đối với kho mã nguồn, tệp cấu hình pipeline và áp dụng cơ chế xác thực thay đổi mã nguồn.
+    \item \textbf{PW.6:} duy trì trình biên dịch, công cụ đóng gói được cập nhật và kích hoạt các cơ chế bảo vệ ở mức hệ điều hành.
 \end{itemize}
 
-SSDF xác định rõ yêu cầu quản trị (\textit{WHAT}), nhưng để đáp ứng thực tế ở tầng kỹ thuật (\textit{HOW}) — đặc biệt với PO.5 và PW.6 — cần cơ chế giám sát tự động ở cấp độ hệ thống thay vì kiểm tra cấu hình tĩnh.
+NIST SSDF định nghĩa rõ các mục tiêu cần đạt ở mức quy trình và quản trị, nhưng không
+quy định cụ thể cơ chế kỹ thuật để thực thi. Do đó, vẫn cần kết hợp cơ chế giám sát tự động ở tầng hệ thống thay vì chỉ kiểm tra cấu hình tĩnh.
 
-\subsubsection*{Khung chuẩn SLSA (Supply-chain Levels for Software Artifacts)}
+\subsubsection*{SLSA (v1.0)}
 \label{subsec:khung-slsa}
 
-Khung chuẩn \textbf{SLSA} do OpenSSF khởi xướng cung cấp các mức bảo đảm có thể kiểm chứng nhằm bảo vệ tính toàn vẹn của artifact trong chuỗi cung ứng \cite{slsa2023}. Trong SLSA v1.0, trục \textit{Build Track} xem nền tảng build lưu trữ (\textit{hosted build platform}) là thành phần đặc quyền và định nghĩa ba cấp độ tăng dần:
-
+SLSA do OpenSSF xây dựng cung cấp hệ thống các mức bảo đảm có thể kiểm chứng nhằm bảo vệ tính toàn vẹn của artifact trong chuỗi cung ứng phần mềm \cite{slsa2023}. Trong SLSA v1.0, \textit{Build Track} xem nền tảng build tập trung là thành phần đặc quyền và phân chia thành ba cấp độ tăng dần:
 \begin{enumerate}
-    \item \textbf{SLSA Build Level 1:} Quá trình build tự động hóa theo kịch bản và nền tảng tự động sinh tệp chứng thực nguồn gốc (\textit{provenance}) mô tả đầu vào và sản phẩm đầu ra.
-    \item \textbf{SLSA Build Level 2:} Thực thi trên dịch vụ build tập trung (\textit{hosted build platform}) và ký số tệp provenance bằng khóa do nền tảng quản lý để chống giả mạo.
-    \item \textbf{SLSA Build Level 3:} Môi trường thực thi được cô lập hoàn toàn, ngắn hạn để ngăn nhiễm độc chéo, đồng thời hạ tầng gia cố ngăn mã nguồn người dùng can thiệp vào quy trình sinh và ký provenance. Ở hồ sơ nâng cao (kế thừa Build Level 4 trước đây), SLSA khuyến nghị thêm mô hình build kín (\textit{hermeticity}) nhằm hạn chế truy cập Internet tự do khi biên dịch.
+    \item \textbf{SLSA Build Level 1:} quá trình build được tự động hóa theo kịch bản và sinh provenance mô tả đầu vào cùng artifact đầu ra.
+    \item \textbf{SLSA Build Level 2:} quá trình build chạy trên nền tảng tập trung và provenance được ký số bằng khóa do nền tảng quản lý để chống giả mạo.
+    \item \textbf{SLSA Build Level 3:} môi trường build được cô lập và vận hành ngắn hạn nhằm ngăn lây nhiễm chéo, đồng thời ngăn mã nguồn người dùng can thiệp vào quá trình tạo và ký provenance. Ở mức mở rộng, SLSA khuyến nghị thêm mô hình \textit{hermetic build} để hạn chế truy cập mạng tự do trong lúc biên dịch.
 \end{enumerate}
 
-Dù vậy, SLSA chỉ xác minh quá trình build chạy ở đâu và với khai báo nào, không quan sát hành vi thực thi bên trong runner (chi tiết điểm mù được phân tích tại mục~\ref{subsec:diem-mu-chung-thuc-tinh}).
+Dù thiết lập chuẩn mực rõ ràng cho hạ tầng build và provenance, SLSA chủ yếu xác minh quá trình build diễn ra trên nền tảng nào và với các khai báo gì, mà không trực tiếp quan sát hành vi thực thi bên trong build runner.
 
 \section{Các phương pháp xác minh tĩnh}
 \label{sec:xacminh-tinh}
 
+Xác minh tĩnh đánh giá tính toàn vẹn và thành phần của sản phẩm phần mềm dựa trên dữ liệu khai báo và trạng thái artifact trước hoặc sau khi quá trình build hoàn tất, phổ biến nhất thông qua SBOM, provenance và chữ ký số.
+
 \subsubsection*{Software Bill of Materials (SBOM)}
 \label{subsec:sbom}
 
-\textbf{SBOM} là bản kê khai có cấu trúc về các thư viện, gói phụ thuộc, phiên bản và giấy phép bên trong sản phẩm, được chuẩn hóa chủ yếu theo hai định dạng \textbf{SPDX} (ISO/IEC 5962:2021, mạnh về tuân thủ giấy phép) và \textbf{CycloneDX} (của OWASP, tối ưu cho quản lý lỗ hổng và VEX). Các công cụ sinh SBOM như Syft trích xuất dữ liệu bằng hai hướng: phân tích tệp khóa phụ thuộc trong mã nguồn (\texttt{package-lock.json}, \texttt{go.mod}, \texttt{pom.xml}) và kiểm tra trực tiếp lớp hệ thống tệp/tệp nhị phân của artifact đầu ra. SBOM hỗ trợ truy vết nhanh lỗ hổng CVE đã biết, nhưng chỉ phản ánh danh mục thành phần tồn tại tĩnh tại thời điểm quét.
+SBOM là bản kê khai có cấu trúc liệt kê các thư viện, dependencies, phiên bản và giấy phép cấu thành nên sản phẩm phần mềm, được chuẩn hóa chủ yếu theo hai định dạng \textbf{SPDX} (tập trung vào tuân thủ giấy phép) và \textbf{CycloneDX} (tối ưu cho quản lý lỗ hổng bảo mật). Về phương pháp, SBOM thường được trích xuất theo hai hướng: phân tích tệp khai báo dependencies trong mã nguồn (\texttt{package-lock.json}, \texttt{go.mod}, \texttt{pom.xml}) hoặc quét trực tiếp hệ thống tệp và tệp nhị phân của artifact đầu ra. SBOM hỗ trợ truy vết nhanh các lỗ hổng đã biết, nhưng chỉ phản ánh danh mục thành phần tĩnh tại thời điểm quét.
 
-\subsubsection*{SLSA Provenance}
+\subsubsection*{Provenance và chữ ký số artifact}
 
-Theo SLSA v1.0 \cite{slsa2023}, bản chứng thực nguồn gốc được đóng gói theo chuẩn \textit{in-toto Attestation} trong lớp vỏ chữ ký số DSSE, gồm hai phần chính: \textbf{\texttt{subject}} (tên và mã băm SHA-256 gắn chặt với artifact đầu ra) và \textbf{\texttt{predicate}} (\texttt{slsa.dev/provenance/v1}) mô tả \texttt{buildDefinition} (loại build, kho mã nguồn, \texttt{Git SHA}, \texttt{resolvedDependencies}) cùng \texttt{runDetails} (\texttt{builder.id}, \texttt{invocationId}, mốc thời gian thực thi).
+Chứng thực nguồn gốc (\textit{provenance}) ghi nhận metadata về quá trình tạo ra artifact theo cấu trúc hai phần: định danh sản phẩm đầu ra (tên và mã băm SHA-256) và phần mô tả ngữ cảnh build (kho mã nguồn, commit, tham số build, danh sách dependencies đã phân giải và thông tin nền tảng thực thi) \cite{slsa2023}. Kết hợp với chữ ký số mật mã, cơ chế này bảo đảm artifact và provenance không bị chỉnh sửa sau khi phát hành, đồng thời cho phép kiểm chứng nguồn gốc khai báo của bản dựng.
 
-\subsubsection*{Điểm mù của chứng thực tĩnh}
+\subsubsection*{Điểm mù của xác minh tĩnh}
 \label{subsec:diem-mu-chung-thuc-tinh}
 
-Dù SBOM, SLSA provenance và chữ ký số bảo đảm tốt tính toàn vẹn của sản phẩm sau khi đóng gói, toàn bộ các cơ chế này đều có chung một hạn chế bản chất: \textbf{chúng chỉ phản ánh trạng thái tĩnh trước và sau lượt build, không quan sát được hành vi thực thi thực tế bên trong runner} \cite{ladisa2023sok}. Khi một cuộc tấn công xảy ra ngay lúc biên dịch hoặc cài đặt phụ thuộc, pipeline vẫn tự động sinh SBOM, provenance và ký số hợp lệ cho artifact bị ảnh hưởng. Bảng~\ref{tab:static-blindspots} tổng hợp ba véc-tơ tấn công điển hình khai thác trực tiếp điểm mù này — gồm tấn công nhầm lẫn gói phụ thuộc \cite{birsan2021dependency}, kịch bản vòng đời cài đặt độc hại (\texttt{preinstall}/\texttt{postinstall}, \texttt{setup.py}) \cite{ohm2020backstabber}, và tiêm mã vào bộ nhớ trình biên dịch kế thừa nguyên lý của Ken Thompson \cite{thompson1984trusting}.
+Dù bảo đảm tốt tính toàn vẹn của artifact sau khi đóng gói, các phương pháp xác minh tĩnh đều có chung một hạn chế bản chất: chúng chỉ quan sát trạng thái trước và sau bước build, không ghi nhận hành vi thực thi thực tế bên trong build runner \cite{ladisa2023sok}. Khi mã độc kích hoạt ngay lúc cài đặt dependencies hoặc biên dịch, pipeline vẫn có thể tự động sinh SBOM, provenance và chữ ký số hợp lệ cho artifact bị ảnh hưởng. Bảng~\ref{tab:static-blindspots} tổng hợp ba véc-tơ tấn công điển hình khai thác trực tiếp điểm mù này \cite{birsan2021dependency, ohm2020backstabber, thompson1984trusting}.
 
 \begin{table}[htbp]
 \centering
-\caption{Tổng hợp các véc-tơ tấn công runtime và lý do vượt qua lớp chứng thực tĩnh.}
+\caption{Các cách thức tấn công runtime điển hình và nguyên nhân xác minh tĩnh bỏ sót.}
 \label{tab:static-blindspots}
 \renewcommand{\arraystretch}{1.35}
-\begin{tabular}{|p{3.2cm}|p{4.8cm}|p{6.0cm}|}
+\begin{tabular}{|p{3.4cm}|p{4.8cm}|p{5.8cm}|}
 \hline
-\textbf{Kịch bản tấn công} & \textbf{Hành vi thực thi tại Runtime} & \textbf{Nguyên nhân chứng thực tĩnh bỏ sót} \\ \hline
-\textbf{Dependency Confusion} & Trình quản lý gói kết nối tới kho công cộng thay vì kho nội bộ để tải gói giả mạo phiên bản cao hơn. & Tệp manifest gốc không đổi; tệp provenance ghi nhận mã băm của gói độc hại như một phụ thuộc hợp lệ. \\ \hline
-\textbf{Malicious Install Scripts} & Gọi tiến trình con (\texttt{sh}, \texttt{curl}), đọc biến môi trường/khóa bí mật và gửi dữ liệu ra ngoài qua mạng. & Hành vi chỉ diễn ra tạm thời lúc cài đặt; artifact đầu ra không chứa mã độc nên SBOM và chữ ký số vẫn hợp lệ. \\ \hline
-\textbf{Process Injection} & Dùng \texttt{ptrace} hoặc thư viện động ghi đè mã máy trong RAM của trình biên dịch khi đang build. & Mã nguồn đầu vào (Git SHA) hoàn toàn sạch; tệp nhị phân bị nhiễm độc được ký tự động ngay sau khi biên dịch. \\ \hline
+\textbf{Kịch bản tấn công} & \textbf{Hành vi thực thi tại runtime} & \textbf{Nguyên nhân xác minh tĩnh bỏ sót} \\ \hline
+\textbf{Dependency Confusion} & Trình quản lý gói kết nối tới kho công cộng thay vì kho nội bộ để tải gói giả mạo phiên bản cao hơn. & Tệp khai báo gốc không đổi; provenance ghi nhận mã băm của gói độc hại như một dependency hợp lệ. \\ \hline
+\textbf{Malicious Install Scripts} & Gọi tiến trình con (\texttt{sh}, \texttt{curl}), đọc biến môi trường hoặc khóa bí mật rồi gửi ra ngoài qua mạng. & Hành vi chỉ diễn ra tạm thời lúc cài đặt; artifact đầu ra không chứa mã độc nên SBOM và chữ ký số vẫn hợp lệ. \\ \hline
+\textbf{Process Injection} & Can thiệp bộ nhớ trình biên dịch (qua \texttt{ptrace} hoặc thư viện động) trong lúc build để thay đổi tệp nhị phân. & Mã nguồn đầu vào hoàn toàn sạch; tệp nhị phân bị nhiễm độc vẫn được ký tự động sau khi biên dịch. \\ \hline
 \end{tabular}
 \end{table}
 
-Nghịch lý cốt lõi này cho thấy chữ ký số và nguồn gốc tĩnh chỉ bảo vệ sản phẩm \textit{sau thời điểm đóng gói} (Hình~\ref{fig:h2-1}), đặt ra yêu cầu bổ sung lớp giám sát hành vi thời gian thực ở tầng nhân hệ điều hành.
+Hạn chế cốt lõi này cho thấy chữ ký số và provenance tĩnh chỉ bảo vệ sản phẩm sau thời điểm đóng gói, đặt ra yêu cầu bổ sung lớp giám sát hành vi động trong suốt thời gian thực thi build.
 
-\begin{figure}[H]
-  \centering
-  \IfFileExists{images/h2-1-static-blindspot-ebpf.pdf}{%
-    \includegraphics[width=0.95\textwidth]{images/h2-1-static-blindspot-ebpf.pdf}%
-  }{%
-    \fbox{\parbox[c][5.8cm][c]{0.92\textwidth}{\centering
-      \textbf{[PLACEHOLDER H2.1]}\\[0.4em]
-      \textit{Điểm mù của chứng thực tĩnh trong chu trình CI/CD build so với lớp giám sát tầng nhân eBPF/Tetragon:
-      trước và sau build chỉ có SBOM, SLSA provenance và chữ ký số (vùng mù trong lúc build), trong khi
-      eBPF/Tetragon quan sát liên tục \texttt{PROCESS\_EXEC}, \texttt{FILE\_WRITE\_INTENT},
-      \texttt{TCP\_CONNECT} và \texttt{SOURCE\_LOSS} ngay trong thời gian thực thi.}}}%
-  }
-  \caption{Vị trí điểm mù của chứng thực tĩnh trong chu trình CI/CD build và vai trò lớp giám sát tầng nhân eBPF/Tetragon.}
-  \label{fig:h2-1}
-\end{figure}
 
 \section{Các phương pháp giám sát động}
 \label{sec:giamsat-dong}
-\label{sec:phuong-phap-tuong-quan}
 
-\subsubsection*{So sánh giữa static verification và dynamic/runtime monitoring}
+\subsubsection*{Đối chiếu giữa xác minh tĩnh và giám sát động}
 \label{subsec:static-vs-dynamic}
 
-Hai trường phái bảo vệ chuỗi cung ứng khác nhau căn bản ở \textit{thời điểm} và \textit{đối tượng} quan sát: \textbf{xác minh tĩnh} kiểm tra trạng thái tệp, mã băm, manifest và chữ ký trước/sau bước build với chi phí thấp, nhưng không thấy hành vi độc hại không để lại dấu vết trong artifact; ngược lại, \textbf{giám sát động} quan sát trực tiếp tiến trình, lời gọi hệ thống và kết nối mạng trong lúc build đang chạy (có thể hỗ trợ chặn đồng bộ nếu dùng LSM hook), nhưng lại thiếu ngữ cảnh nghiệp vụ để tự phán đoán hành vi nào là hợp lệ. Hai trường phái có điểm mù bù trợ cho nhau, làm tiền đề lý thuyết cho kiến trúc kết hợp của đề tài.
+Xác minh tĩnh và giám sát động khác nhau căn bản ở thời điểm và đối tượng quan sát. \textbf{Xác minh tĩnh} đánh giá các đối tượng đầu vào và đầu ra trước hoặc sau bước build — như mã nguồn, tệp khai báo dependencies, SBOM, provenance và chữ ký số — với chi phí thấp, nhưng không nhìn thấy các hành vi độc hại chỉ diễn ra tạm thời trong quá trình biên dịch mà không để lại dấu vết trong artifact.
+
+Ngược lại, \textbf{giám sát động} quan sát trực tiếp hành vi hệ thống trong lúc build đang thực thi, bao gồm vòng đời tiến trình, system call, thao tác tệp và kết nối mạng. Cơ chế quan sát có thể đặt ở user space hoặc kernel space; trong đó giám sát từ kernel space cho độ tin cậy cao hơn vì nằm ngoài tầm kiểm soát của các tiến trình không đặc quyền bên trong container build. Tuy vậy, luồng sự kiện hệ điều hành ở dạng thô lại thiếu ngữ cảnh nghiệp vụ của pipeline để tự phán đoán hành vi nào là hợp lệ. Hai hướng tiếp cận vì thế có điểm mù bổ trợ trực tiếp cho nhau: xác minh tĩnh trả lời sản phẩm là gì và đến từ đâu, còn giám sát động kiểm chứng thực tế những gì đã diễn ra trong quá trình tạo ra sản phẩm đó.
 
 \subsubsection*{Phân tích provenance ở tầng máy chủ}
 \label{subsec:host-provenance}
 
-Trong nghiên cứu phát hiện xâm nhập trên máy chủ, hướng tiếp cận dựa trên đồ thị provenance — khởi nguồn từ công trình tiên phong \textbf{BackTracker} \cite{king2003backtracking} về truy vết ngược từ tệp bị nhiễm về tiến trình gốc — đã phát triển qua nhiều thế hệ từ truy vết hậu kiểm đến tương quan kịch bản thời gian thực và chấm điểm bất thường bằng thống kê/học máy. Tuy nhiên, điểm chung của nhóm giải pháp \textit{Provenance IDS} này là chúng giả định \textit{máy chủ doanh nghiệp tồn tại dài hạn}, có lịch sử vận hành đủ dài để xây dựng đường cơ sở (\textit{baseline}) hành vi bình thường. Do \textit{ephemeral build runner} chỉ tồn tại vài phút và không có baseline lịch sử, các phương pháp phát hiện bất thường truyền thống không áp dụng trực tiếp được — đó là lý do đề tài lựa chọn cơ chế \textit{chính sách allow/deny tường minh}.
+Trong nghiên cứu phát hiện xâm nhập trên máy chủ, hướng tiếp cận phân tích provenance — khởi nguồn từ BackTracker \cite{king2003backtracking} — liên kết các sự kiện rời rạc về tiến trình, tệp và kết nối mạng thành một đồ thị có hướng thể hiện quan hệ nhân quả theo thời gian. Cách biểu diễn này cho phép truy vết ngược từ một tệp bị thay đổi hoặc kết nối bất thường về đúng tiến trình đã khởi phát.
 
-\subsubsection*{Phương pháp luận Tương quan Dữ liệu và Xử lý Sự kiện Runtime}
+Tuy nhiên, các hệ thống phát hiện xâm nhập dựa trên provenance truyền thống thường giả định máy chủ tồn tại dài hạn với mô hình vận hành ổn định, từ đó xây dựng baseline hành vi bình thường bằng thống kê hoặc học máy để phát hiện bất thường. Giả định này không phù hợp với ephemeral build runner trong CI/CD: mỗi container build chỉ tồn tại trong vài phút, tập công cụ biên dịch và dependencies thay đổi liên tục theo từng commit nên không đủ dữ liệu lịch sử để hình thành baseline tin cậy. Do đó, giám sát động trong môi trường build cần chuyển sang kiểm chứng dựa trên chính sách tường minh thay vì chỉ dựa vào phát hiện bất thường theo lịch sử.
 
-Thu thập riêng lẻ các sự kiện tầng nhân chỉ tạo ra luồng nhật ký thô (\textit{raw telemetry}) thiếu ngữ cảnh nghiệp vụ, trong khi chứng thực tĩnh lại thiếu thông tin thực thi thực tế. Do đó, bài toán trọng tâm là tương quan (\textit{correlation}) và hợp nhất hai tầng dữ liệu này thành bằng chứng có cấu trúc gắn với từng build job. Phần dưới đây trình bày các nguyên lý lý thuyết làm nền tảng cho thiết kế cụ thể của RABIV ở Chương~\ref{ch:thietke}.
+\subsubsection*{Tương quan dữ liệu đa tầng trong môi trường build}
+\label{sec:phuong-phap-tuong-quan}
 
-\subsubsection*{Mô hình hóa và Truy vết Cây phả hệ Tiến trình (Process Lineage)}
-\label{subsec:process-lineage-modeling}
+Để dữ liệu giám sát tầng nhân trở thành bằng chứng có giá trị kiểm chứng cho từng bản build, cần thu hẹp khoảng cách ngữ nghĩa giữa hai tầng thông tin: tầng CI/CD (chứa metadata về kho mã nguồn, commit, build job, SBOM và artifact) và tầng hệ điều hành (chứa thông tin tiến trình, container, đường dẫn tệp và địa chỉ mạng). Về mặt phương pháp luận, quá trình tương quan và hợp nhất dữ liệu đa tầng cần giải quyết ba bài toán cốt lõi:
 
-Chuỗi lời gọi hệ thống rời rạc thường được mô hình hóa thành \textbf{Đồ thị nguồn gốc thực thi (Execution Provenance Graph)} dạng đồ thị có hướng không chu trình $G = (V, E)$ \cite{king2003backtracking}, trong đó tập đỉnh $V = V_P \cup V_F \cup V_N$ lần lượt biểu diễn tiến trình, tệp tin và điểm đầu cuối mạng, còn tập cạnh có hướng $E$ biểu diễn quan hệ nhân quả theo thời gian (ví dụ $p_1 \xrightarrow{\texttt{execve}} p_2$, $p_2 \xrightarrow{\texttt{openat/read}} f_1$, $p_2 \xrightarrow{\texttt{connect}} n_1$). Việc dựng lại cây phả hệ chính xác trên Linux đòi hỏi xử lý ba bài toán kỹ thuật:
-
-\begin{enumerate}
-    \item \textbf{Chống trùng lặp định danh tiến trình (PID Reuse):} Do nhân Linux tái sử dụng \texttt{PID} khi các tiến trình ngắn hạn kết thúc, khóa định danh phải là mã thực thể duy nhất theo lần thực thi (như \texttt{exec\_id} và \texttt{parent\_exec\_id} do cảm biến tầng nhân duy trì) thay vì dùng đơn lẻ \texttt{PID}.
-    \item \textbf{Bảo toàn quan hệ khi tiến trình trung gian thoát sớm (Orphan Process):} Phả hệ phải được dựng từ chuỗi sự kiện khởi tạo theo thời gian thực thay vì đọc ảnh chụp trạng thái tĩnh trong \texttt{/proc}, giúp không đứt gãy mối liên kết giữa tiến trình chạy ngầm và kịch bản đã sinh ra nó.
-    \item \textbf{Khoanh vùng không gian và lọc nhiễu (Container Scoping):} Đồ thị thực thi phải được neo trong phạm vi một container cụ thể (qua \texttt{cgroup\_id} hoặc bộ định danh container kết hợp thời điểm khởi chạy như trình bày ở mục~\ref{subsec:event-correlation}) nhằm tách biệt hành vi của job khỏi nhiễu hệ điều hành nền.
-\end{enumerate}
-
-\subsubsection*{Hợp nhất Dữ liệu Đa tầng (Multi-layer Data Fusion)}
-\label{subsec:data-fusion}
-
-Kết hợp chứng thực tĩnh và giám sát động đối mặt với \textbf{khoảng cách ngữ nghĩa (semantic gap)} giữa tầng siêu dữ liệu CI/CD (kho mã nguồn, \texttt{Git SHA}, \texttt{Job ID}, SBOM, digest sản phẩm) và tầng telemetry hệ điều hành (định danh container, đường dẫn tệp thực thi, \texttt{exec\_id}, thao tác tệp, địa chỉ IP/cổng đích). Quá trình hợp nhất gồm hai bước:
-\begin{enumerate}
-    \item \textbf{Chuẩn hóa lược đồ (Schema Normalization):} Đưa dữ liệu dị thể về một mô hình bằng chứng thống nhất theo nguyên tắc trích xuất chọn lọc (\textit{allowlist} trường) nhằm loại bỏ các trường chứa bí mật như tham số dòng lệnh thô hay biến môi trường.
-    \item \textbf{Gắn kết ngữ cảnh (Contextual Enrichment):} Ánh xạ thực thể mức HĐH sang thực thể mức ứng dụng (đối chiếu thao tác tệp và kết nối mạng với ngữ cảnh job/SBOM/chính sách), đồng thời bảo toàn các loại sự kiện chưa hỗ trợ thay vì suy diễn thành kết luận an toàn.
-\end{enumerate}
-
-\subsubsection*{Cơ chế Tương quan Ngữ cảnh và Thời gian (Contextual \& Temporal Correlation)}
-\label{subsec:event-correlation}
-
-Việc liên kết tập sự kiện tầng nhân $E_{\text{runtime}}$ với bản chứng thực tĩnh $P_{\text{static}}$ dựa trên ba cơ chế neo giữ đồng thời:
-
-\begin{enumerate}
-    \item \textbf{Neo giữ ngữ cảnh định danh (Contextual Anchor Binding):} Thiết lập chuỗi ánh xạ $\text{Build Job ID} \longleftrightarrow \text{Container ID} \longleftrightarrow \text{Execution Scope}$, trong đó một \textit{execution scope} phân biệt từng lần khởi chạy (\textit{epoch}) của container khi cùng một container ID có thể khởi động lại.
-    \item \textbf{Đồng bộ hóa cửa sổ thời gian (Temporal Window Alignment):} Giới hạn tập sự kiện trong khoảng sống $[\text{started\_at}, \text{finished\_at}]$ của từng epoch theo đồng hồ UTC; các trường hợp khớp mơ hồ (nhiều ứng viên container hoặc nhiều epoch chồng lấn) hay thiếu mốc thời gian phải được ghi nhận tường minh thành trạng thái bất định thay vì suy diễn.
-    \item \textbf{Quy kết sản phẩm đầu ra (Artifact-to-Process Attribution):} Truy ngược từ sản phẩm đóng gói có digest khớp lời khai về tập tiến trình đã ghi dữ liệu trong cùng phạm vi thực thi. Về nguyên lý, telemetry tầng nhân chỉ ghi nhận \textit{ý định ghi} (\textit{write intent}) tại điểm kiểm tra quyền chứ không chứng minh nội dung cuối cùng của tệp; do đó mọi khoảng trống quan sát đều phải được mô hình hóa như dữ liệu hạng nhất — cơ chế hiện thực cụ thể của RABIV được trình bày chi tiết ở Chương~\ref{ch:thietke}.
-\end{enumerate}
+\begin{itemize}
+    \item \textbf{Truy vết process lineage:} Trên hệ điều hành Linux, theo dõi tiến trình chỉ dựa vào \texttt{PID} dễ sai lệch vì \texttt{PID} được tái sử dụng nhanh chóng khi các tiến trình ngắn hạn kết thúc, còn quan hệ cha--con có thể đứt gãy khi tiến trình trung gian thoát sớm. Vì vậy, phả hệ tiến trình cần được dựng liên tục từ chuỗi sự kiện khởi tạo theo thời gian thực với định danh duy nhất cho mỗi lần thực thi, đồng thời khoanh vùng trong đúng không gian container của job để loại bỏ nhiễu từ các tiến trình khác trên máy chủ.
+    \item \textbf{Liên kết ngữ cảnh và cửa sổ thời gian:} Tập sự kiện runtime chỉ có ý nghĩa kiểm chứng khi được neo chặt vào đúng build job tương ứng, thông qua ánh xạ từ ngữ cảnh job sang container thực thi và giới hạn trong khoảng thời gian sống của job đó. Song song với quá trình chuẩn hóa dữ liệu, cần trích xuất có chọn lọc để loại bỏ thông tin nhạy cảm như biến môi trường hay tham số dòng lệnh chứa bí mật, tránh làm phát sinh rủi ro rò rỉ dữ liệu mới.
+    \item \textbf{Quy kết artifact và ghi nhận giới hạn quan sát:} Bước cuối là liên kết artifact đầu ra với tập tiến trình đã thực hiện thao tác ghi trong cùng phạm vi thực thi. Về bản chất, hệ thống giám sát sự kiện tầng nhân có thể gặp tình trạng mất sự kiện khi tải cao, trùng lặp ngữ cảnh hoặc chỉ ghi nhận thời điểm yêu cầu thao tác tệp thay vì toàn bộ nội dung tệp cuối cùng. Do đó, phương pháp kiểm chứng cần ghi nhận tường minh các khoảng trống quan sát và trạng thái bất định, tránh mặc định coi phần dữ liệu bị thiếu là hành vi hợp lệ.
+\end{itemize}
