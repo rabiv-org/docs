@@ -1,50 +1,81 @@
 % =====================================================================
-%  titlepage.tex — Trang 1: bìa chính
-%  (Trang 2 — Danh sách thành viên — nằm ở frontmatter/thanhvien.tex)
+%  titlepage.tex — Trang 1: bìa chính (theo bố cục report_sample)
 % =====================================================================
+\newgeometry{left=20mm, right=20mm, top=20mm, bottom=20mm}
 \begin{titlepage}
-\centering
+\begin{singlespace}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width = 4pt]
+    ($(current page.north west) + (0.4in,-0.5in)$)
+    rectangle
+    ($(current page.south east) + (-0.4in,0.5in)$);
+  \draw[line width = 1.5pt]
+    ($(current page.north west) + (0.45in,-0.55in)$)
+    rectangle
+    ($(current page.south east) + (-0.45in,0.55in)$);
+\end{tikzpicture}
+
 \thispagestyle{empty}
 
 % --- Ba dòng đầu: đơn vị chủ quản ---
-{\bfseries\large
-  \TenDHQG\par
-  \TenTruong\par
-  \TenKhoa\par}
+\begin{center}
+  {\Large\bfseries \TenDHQG\par}
+  \vspace{0.15cm}
+  {\Large\bfseries \TenTruong\par}
+  \vspace{0.15cm}
+  {\Large\bfseries \TenKhoa\par}
+\end{center}
 
-\vspace{0.6cm}
-
-% --- Logo trường (logo-mark.png = logo.png đã cắt bỏ viền trắng) ---
-\IfFileExists{\Logo}{\includegraphics[height=3.2cm]{\Logo}}{}
-
-\vspace{1.0cm}
-
-% --- Học phần ---
-{\bfseries\large \TenMonHoc\par}
 \vspace{0.35cm}
-\rule{0.92\textwidth}{0.6pt}
 
-\vspace{0.9cm}
+% --- Logo trường ---
+\begin{center}
+  \IfFileExists{\Logo}{\includegraphics[width=3.0cm]{\Logo}}{}
+\end{center}
 
-{\bfseries\LARGE BÁO CÁO ĐỒ ÁN\par}
+\vspace{0.35cm}
 
-\vspace{0.8cm}
+% --- Tiêu đề báo cáo, học phần & tên đề tài ---
+\begin{center}
+  {\LARGE\bfseries BÁO CÁO\par}
+  \vspace{0.15cm}
+  {\LARGE\bfseries \TenMonHoc\par}
+  \vspace{0.5cm}
+  {\Large\bfseries \TenDeTaiBia\par}
+  \vspace{0.45cm}
+  {\large\bfseries NGÀNH: \MakeUppercase{\ChuyenNganh}\par}
+  \vspace{0.15cm}
+\end{center}
 
-{\Large \TenDeTaiBia\par}
+\vspace{0.5cm}
 
-\vspace{0.8cm}
-\rule{0.92\textwidth}{0.6pt}
-
-\vspace{1.2cm}
-
-{\renewcommand{\arraystretch}{1.4}%
-\begin{tabular}{@{}l@{\hspace{0.9cm}}l@{}}
-  \textbf{Giảng viên hướng dẫn:} & \GVHD \\[0.5cm]
-  \textbf{Sinh viên thực hiện:}  & \makecell[l]{\DanhSachThanhVienBia} \\
+% --- Khối Hội đồng, GVHD & SVTH (hai bảng cùng độ rộng cột, đường kẻ căn giữa) ---
+\begin{center}
+{\large\renewcommand{\arraystretch}{1.35}%
+\begin{tabular}{@{}>{\bfseries\raggedleft\arraybackslash}p{5.8cm}@{\hspace{0.4cm}}>{\raggedright\arraybackslash}p{7.4cm}@{}}
+  GVHD:              & \GVHD \\
+  CHỦ TỊCH HỘI ĐỒNG: & \ChuTichHoiDong \\
+  THƯ KÝ HỘI ĐỒNG:   & \ThuKyHoiDong \\
+  ỦY VIÊN:           & \UyVienHoiDong \\
 \end{tabular}}
+
+\vspace{0.25cm}
+\rule{5cm}{0.6pt}
+\vspace{0.25cm}
+
+{\large\renewcommand{\arraystretch}{1.35}%
+\begin{tabular}{@{}>{\bfseries\raggedleft\arraybackslash}p{5.8cm}@{\hspace{0.4cm}}>{\raggedright\arraybackslash}p{7.4cm}@{}}
+  SVTH1: & \SVTHMot \\
+  SVTH2: & \SVTHHai \\
+\end{tabular}}
+\end{center}
 
 \vfill
 
-{\bfseries\large \DiaDiem, \ThangNam}
+\begin{center}
+  {\large\bfseries \MakeUppercase{\DiaDiem}, \MakeUppercase{\ThangNam}\par}
+\end{center}
 
+\end{singlespace}
 \end{titlepage}
+\restoregeometry

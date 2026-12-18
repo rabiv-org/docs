@@ -1,0 +1,91 @@
+% !TeX root = ../main.tex
+% !TeX program = lualatex
+% =====================================================================
+%  CHƯƠNG 5 — THIẾT KẾ HỆ THỐNG
+% =====================================================================
+\chapter{Thiết kế hệ thống}
+\label{ch:thietke}
+
+\section{Kiến trúc tổng thể}
+\label{sec:architecture}
+
+\subsection{Các thành phần của hệ thống}
+\label{subsec:binaries}
+
+\subsection{Luồng hoạt động của hệ thống}
+\label{subsec:end-to-end-flow}
+
+\section{Cơ chế thu thập dữ liệu}
+\label{sec:thuthap-dulieu}
+
+\subsection{Thu thập dữ liệu CI/CD}
+\label{subsec:thuthap-cicd}
+
+\subsection{Thu thập dữ liệu runtime}
+\label{subsec:thuthap-runtime}
+
+\subsection{Thu thập dữ liệu phục vụ xác minh tĩnh}
+\label{subsec:thuthap-tinh}
+
+\section{Mô hình Runtime Build Evidence}
+\label{sec:data-model}
+
+\subsection{Cấu trúc tổng thể của mô hình}
+\label{subsec:envelope}
+
+\subsection{Định danh build và phạm vi thực thi}
+\label{subsec:build-identity}
+
+\subsection{Mô hình dữ liệu hành vi runtime}
+\label{subsec:runtime-evidence-model}
+
+\subsection{Mô hình biểu diễn tính đầy đủ và bất định}
+\label{subsec:evidence-bundle}
+
+\section{Cơ chế liên kết dữ liệu}
+\label{sec:correlation-design}
+
+\subsection{Liên kết dữ liệu CI/CD và môi trường thực thi}
+\label{subsec:scope-id}
+
+\subsection{Liên kết sự kiện runtime và build job}
+\label{subsec:prefix-interval}
+
+\subsection{Liên kết bằng chứng runtime và artifact}
+\label{subsec:lienket-runtime-artifact}
+
+\subsection{Xử lý các trường hợp liên kết không xác định}
+\label{subsec:uncertainty-preservation}
+
+\section{Build Security Policy}
+\label{sec:policy-design}
+
+\subsection{Cấu trúc chính sách}
+\label{subsec:policy-snapshot}
+
+\subsection{Các quy tắc chính sách}
+\label{subsec:policy-rules}
+
+\subsection{Cơ chế đánh giá quy tắc}
+\label{subsec:policy-evaluation}
+
+\section{Cơ chế bảo vệ hệ thống kiểm chứng}
+\label{sec:boundary-protection}
+
+\subsection{Phân tách đặc quyền và cô lập thành phần}
+\label{subsec:worker-isolation}
+
+\subsection{Bảo vệ dữ liệu và bằng chứng}
+\label{subsec:snapshot-protocol}
+
+\subsection{Kiểm soát dữ liệu đầu vào và tài nguyên}
+\label{subsec:kiemsoat-dauvao-tainguyen}
+
+\section{Cơ chế đánh giá và báo cáo}
+\label{sec:release-gate}
+
+\subsection{Tổng hợp kết quả đánh giá}
+\label{subsec:three-layers}
+
+\subsection{Mô hình báo cáo kết quả}
+\label{subsec:decision-record}

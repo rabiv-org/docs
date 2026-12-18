@@ -36,9 +36,13 @@
 \newcommand{\TenDeTaiPhu}{}
 
 % --- Người hướng dẫn / sinh viên (điền thông tin thật vào đây) ---
-\newcommand{\ChuyenNganh}{Kỹ thuật phần mềm}
+\newcommand{\ChuyenNganh}{Khoa học Máy tính}
+\newcommand{\ToChuyenMon}{Hệ thống và Mạng máy tính}
 \newcommand{\MaNganh}{CO4029}
-\newcommand{\GVHD}{Nguyễn Cao Đạt}
+\newcommand{\ChuTichHoiDong}{TS. Nguyễn Lê Duy Lai}
+\newcommand{\GVHD}{ThS. Nguyễn Cao Đạt}
+\newcommand{\ThuKyHoiDong}{ThS. Võ Thanh Hùng}
+\newcommand{\UyVienHoiDong}{ThS. Trần Giang Sơn}
 \newcommand{\GVHDPhu}{}
 \newcommand{\Lop}{DACN}
 \newcommand{\SinhVien}{Họ và tên sinh viên}
@@ -46,10 +50,10 @@
 \newcommand{\DiaDiem}{Tp. Hồ Chí Minh}
 \newcommand{\ThangNam}{Ngày 23 tháng 9 năm 2026}
 
-% --- Dòng tên trường/khoa + chân trang của trang "Danh sách thành viên" ---
+% --- Dòng tên trường/khoa + chân trang ---
 \newcommand{\TenTruongChanTrang}{Trường Đại học Bách Khoa Tp. Hồ Chí Minh}
 \newcommand{\TenKhoaChanTrang}{Khoa Khoa học và Kỹ thuật Máy tính}
-\newcommand{\TenBaoCaoChanTrang}{Báo cáo đồ án chuyên ngành (CO4029)}
+\newcommand{\TenBaoCaoChanTrang}{Báo cáo Đồ án chuyên ngành (CO4029) - HK261}
 
 % ---------------------------------------------------------------
 %  1b. THÀNH VIÊN NHÓM  (đang để chỗ trống, điền thông tin thật sau)
@@ -69,6 +73,8 @@
   Trần Nguyễn Kim Hoàng -- 2311080 \\
   Phan Châu Nguyên -- 2312376
 }
+\newcommand{\SVTHMot}{Trần Nguyễn Kim Hoàng (2311080)}
+\newcommand{\SVTHHai}{Phan Châu Nguyên (2312376)}
 
 % --- Dòng phụ trên bìa: tự động ẩn nếu để trống ---
 % Dùng etoolbox\ifdefempty thay cho \ifx...\empty, vì \newcommand tạo macro
@@ -112,9 +118,20 @@
 \def\VietnamDate{}
 
 % Khoảng cách mục lục
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
 \setlength{\cftbeforechapskip}{0.4em}
 \renewcommand{\cftchapfont}{\bfseries}
 \renewcommand{\cftchappagefont}{\bfseries}
+
+% Môi trường định lý / mệnh đề theo mẫu báo cáo chuẩn
+\newtheorem{theorem}{\textbf{Định lý}}
+\newtheorem{property}{\textbf{Tính chất}}
+\newtheorem{proposition}{\textbf{Mệnh đề}}
+\newtheorem{corollary}[proposition]{\textbf{Hệ quả}}
+\newtheorem{lemma}[proposition]{\textbf{Bổ đề}}
+\theoremstyle{definition}
+\newtheorem{exer}{Bài toán}
 
 % Kiểu chương: "CHƯƠNG 1. TIÊU ĐỀ"
 \titleformat{\chapter}[display]
@@ -134,27 +151,52 @@
 \titlespacing*{\subsection}{0pt}{3.25ex plus 1ex minus 1ex}{1.5ex plus 0.3ex minus 0.9ex}
 \titlespacing*{\subsubsection}{0pt}{3.25ex plus 1ex minus 1ex}{1.5ex plus 0.3ex minus 0.9ex}
 
-% Đầu trang / chân trang
+% Đầu trang / chân trang theo mẫu report_sample
 % ---------------------------------------------------------------
-% Kiểu trang chung: thông tin trường ở đầu trang, tên báo cáo và số trang ở chân trang.
+\renewcommand{\footruleskip}{1mm}
 \newcommand{\KieuTrangCoSo}{%
   \fancyhf{}%
   \fancyhead[L]{%
-    \IfFileExists{\Logo}{\raisebox{-0.5\baselineskip}{\includegraphics[height=0.9cm]{\Logo}}\hspace{0.35cm}}{}%
-    \begin{tabular}{@{}l@{}}
-      \small \TenTruongChanTrang\\
-      \small \TenKhoaChanTrang
+    \begin{tabular}{@{}rl@{}}
+      \IfFileExists{\Logo}{\raisebox{-0.35\height}{\includegraphics[width=10mm,height=10mm,keepaspectratio]{\Logo}}}{} &
+      \begin{tabular}{@{}l@{}}
+        \textbf{\small Trường Đại Học Bách Khoa - Đại học Quốc gia TP.HCM}\\
+        \textbf{\small Khoa Khoa Học \& Kỹ Thuật Máy Tính}
+      \end{tabular}%
     \end{tabular}%
   }%
-  \fancyfoot[L]{\small \TenBaoCaoChanTrang}%
-  \fancyfoot[R]{\small\thepage}%
-  \renewcommand{\headrulewidth}{0.4pt}%
-  \renewcommand{\footrulewidth}{0.4pt}%
+  \fancyhead[R]{}%
+  \fancyfoot[L]{\scriptsize \TenBaoCaoChanTrang}%
+  \fancyfoot[R]{\scriptsize Trang~\thepage/\pageref{LastPage}}%
+  \renewcommand{\headrulewidth}{0.3pt}%
+  \renewcommand{\footrulewidth}{0.3pt}%
+}
+\newcommand{\KieuTrangDau}{%
+  \fancyhf{}%
+  \fancyhead[L]{%
+    \begin{tabular}{@{}rl@{}}
+      \IfFileExists{\Logo}{\raisebox{-0.35\height}{\includegraphics[width=10mm,height=10mm,keepaspectratio]{\Logo}}}{} &
+      \begin{tabular}{@{}l@{}}
+        \textbf{\small Trường Đại Học Bách Khoa - Đại học Quốc gia TP.HCM}\\
+        \textbf{\small Khoa Khoa Học \& Kỹ Thuật Máy Tính}
+      \end{tabular}%
+    \end{tabular}%
+  }%
+  \fancyhead[R]{}%
+  \fancyfoot[L]{\scriptsize \TenBaoCaoChanTrang}%
+  \fancyfoot[R]{\scriptsize \thepage}%
+  \renewcommand{\headrulewidth}{0.3pt}%
+  \renewcommand{\footrulewidth}{0.3pt}%
+}
+\fancypagestyle{frontempty}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
 }
 \pagestyle{fancy}
 \KieuTrangCoSo
 \fancypagestyle{plain}{\KieuTrangCoSo}
-\fancypagestyle{trangdau}{\KieuTrangCoSo}
+\fancypagestyle{trangdau}{\KieuTrangDau}
 \fancypagestyle{btl}{\KieuTrangCoSo}
 
 % Tiêu đề mục lục / danh mục (dùng \hspace*{\fill} theo đúng cách của
@@ -198,28 +240,31 @@
 \DeclareFieldFormat{url}{\mkbibacro{URL}\addcolon\space\url{#1}}
 \DeclareFieldFormat{doi}{\mkbibacro{DOI}\addcolon\space\href{https://doi.org/#1}{#1}}
 
-% Kiểu listings cho mã nguồn
+% Kiểu listings cho mã nguồn theo mẫu report_sample
 \definecolor{codegray}{gray}{0.95}
 \definecolor{codegreen}{rgb}{0,0.5,0}
 \definecolor{codeblue}{rgb}{0,0,0.6}
 \definecolor{codepurple}{rgb}{0.5,0,0.5}
 \lstdefinestyle{vnstyle}{
-  backgroundcolor   = \color{codegray},
-  basicstyle        = \ttfamily\footnotesize,
+  backgroundcolor   = \color{white},
+  basicstyle        = \footnotesize\ttfamily,
   keywordstyle      = \color{codeblue}\bfseries,
   commentstyle      = \color{codegreen}\itshape,
   stringstyle       = \color{codepurple},
-  numberstyle       = \tiny\color{gray},
+  numberstyle       = \ttfamily\color{black}\footnotesize,
+  stepnumber        = 1,
   numbers           = left,
-  numbersep         = 8pt,
+  numbersep         = 5pt,
   breaklines        = true,
-  breakatwhitespace = true,
+  breakatwhitespace = false,
+  showspaces        = false,
   showstringspaces  = false,
+  showtabs          = false,
   frame             = single,
-  rulecolor         = \color{gray!50},
+  rulecolor         = \color{black},
   tabsize           = 2,
   captionpos        = b,
-  xleftmargin       = 1.5em,
+  xleftmargin       = 1.2em,
 }
 \lstset{style=vnstyle}
 
