@@ -8,7 +8,7 @@
 \subsection{GitLab CI/CD và GitLab Runner}
 \label{subsec:gitlab-cicd}
 
-GitLab CI/CD là nền tảng tự động hóa tích hợp trực tiếp với kho mã nguồn Git, cho phép định nghĩa các giai đoạn và job của pipeline qua tệp cấu hình \texttt{.gitlab-ci.yml}. Khi có sự kiện đẩy mã nguồn hoặc tạo phiên bản phát hành, máy chủ GitLab khởi tạo pipeline, điều phối job tới tác nhân thực thi và cung cấp metadata liên quan thông qua API.
+GitLab CI/CD \cite{gitlab_cicd} là nền tảng tự động hóa tích hợp trực tiếp với kho mã nguồn Git, cho phép định nghĩa các giai đoạn và job của pipeline qua tệp cấu hình \texttt{.gitlab-ci.yml}. Khi có sự kiện đẩy mã nguồn hoặc tạo phiên bản phát hành, máy chủ GitLab khởi tạo pipeline, điều phối job tới tác nhân thực thi và cung cấp metadata liên quan thông qua API.
 
 GitLab Runner là thành phần trực tiếp thực thi job, có thể triển khai tự quản trị trên máy chủ Linux và hỗ trợ nhiều loại executor. Với Docker executor, mỗi job được cấp một container độc lập từ image khai báo trong pipeline để tải mã nguồn, biên dịch, tải artifact về máy chủ GitLab và hủy container ngay sau khi hoàn tất. Đề tài lựa chọn GitLab Runner tự quản trị kết hợp Docker executor thay vì các runner do dịch vụ đám mây quản lý hoàn toàn nhằm nắm quyền kiểm soát trực tiếp máy chủ Linux, phục vụ triển khai cảm biến eBPF ở tầng nhân và truy vấn Docker API để liên kết container với từng build job.
 
@@ -25,7 +25,8 @@ Trong quy trình build, Docker đóng gói môi trường biên dịch thành c�
 \subsection{eBPF}
 \label{subsec:ebpf}
 
-eBPF (\textit{Extended Berkeley Packet Filter}) là công nghệ của nhân Linux cho phép chạy các chương trình tùy chỉnh ngay trong kernel space mà không cần sửa mã nguồn nhân. Kiến trúc thực thi của eBPF bảo đảm đồng thời tính an toàn và hiệu năng qua bốn thành phần: mã nguồn được biên dịch sang mã byte và nạp vào nhân qua system call \texttt{bpf()}; bộ kiểm chứng eBPF Verifier phân tích tĩnh trước khi nạp để bảo đảm chương trình luôn kết thúc an toàn và không gây treo nhân; trình biên dịch JIT chuyển mã byte sang mã máy gốc của CPU; eBPF Maps cùng BPF Ring Buffer lưu trạng thái trong nhân và truyền sự kiện lên user space với chi phí thấp.
+eBPF (\textit{Extended Berkeley Packet Filter}) là công nghệ của nhân Linux cho phép chạy các chương trình tùy chỉnh ngay trong kernel space mà không cần sửa mã nguồn nhân \cite{linuxkernel_docs}. Kiến trúc thực thi của eBPF bảo đảm đồng thời tính an toàn và hiệu năng qua bốn thành phần: mã nguồn được biên dịch sang mã byte và nạp vào nhân qua system call \texttt{bpf()}; bộ kiểm chứng eBPF Verifier phân tích tĩnh trước khi nạp để bảo đảm chương trình luôn kết thúc an toàn và không gây treo nhân; trình biên dịch JIT chuyển mã byte sang mã máy gốc của CPU; eBPF Maps cùng BPF Ring Buffer lưu trạng thái trong nhân và truyền sự kiện lên user space với chi phí thấp.
+
 
 Chương trình eBPF hoạt động theo cơ chế hướng sự kiện tại ba nhóm điểm neo phổ biến trong nhân Linux là Tracepoints, Kprobes/Kretprobes và LSM Hooks, được đối chiếu trong Bảng~\ref{tab:ebpf-hooks}. Nhờ độ an toàn được kiểm chứng trước khi nạp, chi phí thực thi thấp và khả năng quan sát trực tiếp từ kernel space, eBPF phù hợp để giám sát các môi trường build ngắn hạn.
 
