@@ -15,7 +15,7 @@ Dựa trên vòng đời và cách quản lý trạng thái môi trường thự
 
 Chuỗi cung ứng phần mềm bao gồm toàn bộ thành phần, công cụ, hạ tầng và quy trình tham gia xây dựng, đóng gói và phân phối phần mềm. Tính an toàn của sản phẩm phụ thuộc vào tính toàn vẹn của toàn bộ chuỗi mắt xích này, bởi sự xâm phạm tại bất kỳ khâu trung gian nào đều có thể lan truyền trực tiếp sang artifact phát hành rộng rãi.
 
-CCác nghiên cứu nền tảng đều chỉ rõ rủi ro trọng yếu nằm ở giai đoạn build. Các khảo sát thực nghiệm và hệ thống hóa tấn công chuỗi cung ứng mã nguồn mở cũng cho thấy biện pháp phòng thủ ở giai đoạn build hiện chủ yếu dừng ở metadata khai báo và chữ ký số, thiếu lớp quan sát hành vi runtime \cite{ladisa2023sok}.
+Các nghiên cứu nền tảng đều chỉ rõ rủi ro trọng yếu nằm ở giai đoạn build. Các khảo sát thực nghiệm và hệ thống hóa tấn công chuỗi cung ứng mã nguồn mở cũng cho thấy biện pháp phòng thủ ở giai đoạn build hiện chủ yếu dừng ở metadata khai báo và chữ ký số, thiếu lớp quan sát hành vi runtime \cite{ladisa2023sok}.
 
 
 Trong bối cảnh CI/CD, các cuộc tấn công nhắm vào giai đoạn build thường rơi vào ba nhóm: nhiễm độc dependency thông qua gói giả mạo, chiếm tài khoản bảo trì hoặc \textit{dependency confusion}; thực thi mã độc qua script cài đặt hoặc cấu hình Poisoned Pipeline Execution nhằm đánh cắp bí mật hoặc sửa đổi đầu ra; và can thiệp trực tiếp vào tiến trình biên dịch, đóng gói trước thời điểm ký số. Do hành vi xâm hại diễn ra ngay tại thời điểm thực thi, các phương pháp chỉ dựa trên kiểm tra tĩnh và metadata khai báo khó phát hiện đầy đủ.
