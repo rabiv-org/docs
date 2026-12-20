@@ -4,88 +4,497 @@
 %  CHƯƠNG 5 — THIẾT KẾ HỆ THỐNG
 % =====================================================================
 \chapter{Thiết kế hệ thống}
-\label{ch:thietke}
+\label{chap:thietke}
 
 \section{Kiến trúc tổng thể}
-\label{sec:architecture}
+\label{sec:tk-kientruc}
 
 \subsection{Các thành phần của hệ thống}
-\label{subsec:binaries}
 
+RABIV được thiết kế như một hệ thống kiểm chứng đặt bên ngoài build job. Nếu giao cho chính job nhiệm vụ thu thập và xác nhận toàn bộ bằng chứng, mã không đáng tin trong quá trình build có thể tác động đến thông tin dùng để đánh giá nó. Giám sát từ máy chủ runner giúp tách nhiệm vụ quan sát khỏi logic build, đồng thời cho phép theo dõi vòng đời của những container tồn tại trong thời gian ngắn. Thiết kế này dựa trên các giả định về máy chủ và cảm biến đã xác lập trong Chương~4.
+
+Hình~\ref{fig:tk-architecture} mô tả kiến trúc chức năng của RABIV. Hệ thống sử dụng các công cụ hiện có để thu thập dữ liệu, tập trung vào việc liên kết bằng chứng và đánh giá chính sách thay vì xây dựng lại cảm biến runtime hay công cụ sinh SBOM.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../images/diagrams/Rabiv Architecture.drawio.pdf}
+  \caption{Kiến trúc tổng thể của hệ thống.}
+  \label{fig:tk-architecture}
+\end{figure}
+
+
+Thành phần điều phối quản lý một phiên giám sát trong phạm vi dự án và runner được cấu hình trước. Nó yêu cầu các thành phần chuyên trách thực hiện công việc và theo dõi kết quả, nhưng không trực tiếp sử dụng thông tin xác thực để truy cập GitLab hay phân tích nội dung archive.
+
+Các thành phần thu thập và xử lý dữ liệu tạo hai nhóm bằng chứng: bằng chứng runtime được quy kết theo job và dữ liệu artifact phục vụ xác minh tĩnh. Thành phần đánh giá sử dụng cả hai nhóm cùng với Build Security Policy. Kết quả được cung cấp qua báo cáo có cấu trúc, không được gửi trở lại pipeline dưới dạng lệnh cho phép hoặc ngăn chặn build. Các thành phần đảm nhiệm những chức năng đã xác định trong FR01--FR08. Việc tách nguồn dữ liệu khỏi mô hình bằng chứng và đánh giá cũng phục vụ yêu cầu mở rộng (NFR07).
+
+\FloatBarrier
 \subsection{Luồng hoạt động của hệ thống}
-\label{subsec:end-to-end-flow}
 
+Do nhiều job có thể cùng chạy trên một runner, thiết kế sử dụng một phiên thu thập chung thay vì khởi động một cảm biến riêng cho từng job. Việc thu thập phải sẵn sàng trước khi dò tìm job; nếu chỉ bắt đầu sau khi phát hiện job qua API, những hành vi ở thời điểm container vừa khởi chạy có thể đã bị bỏ lỡ.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{../images/diagrams/Rabiv State FlowChart.pdf}
+\caption{Luồng hoạt động ở cấp phiên giám sát.}
+\label{fig:tk-session}
+\end{figure}
+
+Hình~\ref{fig:tk-session} trình bày các giai đoạn xử lý ở mức chức năng. Sau khi cấu hình và chính sách được xác định, hệ thống bắt đầu thu thập runtime và định kỳ cập nhật thông tin job. Nếu bật cảnh báo sớm, một phần dữ liệu tích lũy có thể được đưa vào đánh giá trước khi kết thúc thu thập. Khi hết thời gian quan sát, hệ thống hoàn tất việc tiếp nhận dữ liệu, liên kết bằng chứng và đánh giá từng job. Hai nhánh xử lý runtime và artifact có đầu vào khác nhau; sơ đồ không yêu cầu chúng phải chạy song song.
+
+Phiên giám sát có thời hạn xác định và dành riêng thời gian cho các công việc sau thu thập. Cách tổ chức này tránh để việc chờ job hoặc tải artifact chiếm toàn bộ thời gian cần cho đánh giá và ghi báo cáo. Job chưa kết thúc, không xác định được runner hoặc không xử lý xong được ghi nhận là chưa hoàn tất. Báo cáo phiên vẫn có thể cung cấp những kết quả đã thu được, thay vì làm mất toàn bộ kết quả vì một job gặp lỗi.
+
+\FloatBarrier
 \section{Cơ chế thu thập dữ liệu}
-\label{sec:thuthap-dulieu}
+\label{sec:tk-thuthap}
 
 \subsection{Thu thập dữ liệu CI/CD}
-\label{subsec:thuthap-cicd}
+
+Để đáp ứng FR01, hệ thống cần biết những job nào thuộc phạm vi giám sát và ngữ cảnh của từng job. Người quản trị xác định trước GitLab instance, dự án và runner. RABIV định kỳ truy vấn API của GitLab để phát hiện job mới, cập nhật trạng thái các job đã biết và tiếp nhận artifact khi job đủ điều kiện xử lý.
+
+So với webhook, polling không yêu cầu mở một endpoint nhận sự kiện hoặc cấu hình thêm cơ chế gửi thông báo từ GitLab. Điều này phù hợp với prototype triển khai cục bộ trên runner, nhưng làm phát sinh độ trễ phát hiện và số lần truy vấn API. Do đó, chu kỳ truy vấn, số trang và số job được xử lý phải có giới hạn. Những trang chưa đọc được hoặc job chưa xác định được runner phải được ghi nhận thay vì xem là không có job.
+
+Thông tin CI/CD được phân thành ba nhóm trong Bảng~\ref{tab:tk-ci}. Chỉ những job thuộc dự án, runner và khoảng thời gian liên quan đến phiên mới được đưa vào luồng xử lý. Trạng thái CI cung cấp thông tin về quá trình thực thi, không được dùng để suy ra tính tuân thủ chính sách.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Dữ liệu cần thu thập từ nền tảng CI/CD.}\label{tab:tk-ci}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.25\textwidth}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Thông tin} & \textbf{Mục đích}\\
+\midrule
+Định danh & CI provider, instance, project ID, job ID & Phân biệt các lần build.\\
+Ngữ cảnh & Pipeline, commit, runner, tên job & Đối chiếu ngữ cảnh và chọn đối tượng cần đánh giá.\\
+Vòng đời và đầu ra & Trạng thái, thời gian thực thi, thông tin artifact & Xác định thời điểm xử lý và giới hạn liên kết.\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Thu thập dữ liệu runtime}
-\label{subsec:thuthap-runtime}
+
+Dữ liệu runtime đến từ hai nguồn bổ sung cho nhau. Docker cung cấp định danh, metadata và trạng thái của container; Tetragon cung cấp các sự kiện về tiến trình và hành vi ở mức hệ điều hành. Nếu chỉ sử dụng Docker, hệ thống không có đủ dữ liệu về những thao tác diễn ra trong container. Ngược lại, sự kiện từ cảm biến không nhất thiết chứa đầy đủ ngữ cảnh của CI/CD job.
+
+Do container có thể biến mất trước khi được truy vấn, cơ chế thu thập cần lưu metadata của các container đang tồn tại và cập nhật theo sự kiện vòng đời. Thời điểm bắt đầu, kết thúc thực tế của container được sử dụng nếu có; thời điểm nhận thông báo không thể thay thế các giá trị này. Các sự kiện runtime được thu thập trong cùng phiên để có cơ sở đối chiếu với các lần thực thi đã ghi nhận.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Các nhóm hành vi runtime trong phạm vi prototype.}\label{tab:tk-runtime-types}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.24\textwidth}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Hành vi} & \textbf{Thông tin cần giữ} & \textbf{Mục đích}\\
+\midrule
+Thực thi tiến trình & Định danh lần thực thi, executable, tiến trình cha & Đánh giá quy tắc process và hỗ trợ liên kết.\\
+Kết thúc tiến trình & Định danh lần thực thi, thời điểm & Bổ sung thông tin vòng đời.\\
+Ý định ghi tệp & Tiến trình, đường dẫn, thông tin quyền ghi & Đối chiếu đường dẫn với quy tắc bảo vệ.\\
+Kết nối TCP & Tiến trình, địa chỉ và cổng đích & Đánh giá quy tắc mạng.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Việc lựa chọn các hành vi trong Bảng~\ref{tab:tk-runtime-types} xuất phát từ những mối đe dọa T01--T03. Nhờ đó, prototype có thể đối chiếu một số hành vi với chính sách mà không cần ghi lại toàn bộ system call, nội dung tệp hoặc dữ liệu truyền qua mạng. Ý định ghi và sự kiện kết nối TCP phản ánh thao tác được quan sát, không chứng minh việc ghi thành công hay dữ liệu đã được truyền đi.
+
+Bên cạnh các sự kiện dùng để đánh giá, thành phần thu thập phải bảo toàn thông tin mất mát do nguồn báo cáo, sự kiện không hỗ trợ và các lỗi làm gián đoạn quan sát. Dữ liệu có giới hạn về thời gian, số bản ghi và kích thước; khi vượt giới hạn, hệ thống ghi nhận tình trạng thu thập không đầy đủ thay vì tiếp tục cắt bỏ dữ liệu mà không thông báo (FR02, FR07 và NFR05).
 
 \subsection{Thu thập dữ liệu phục vụ xác minh tĩnh}
-\label{subsec:thuthap-tinh}
+
+Artifact được tiếp nhận từ GitLab theo job đã xác định. Do một archive có thể chứa nhiều tệp, bao gồm cả dữ liệu không phải sản phẩm cần phát hành, người quản trị cấu hình cách lựa chọn các đối tượng cần kiểm chứng theo từng job. Hệ thống không mặc nhiên xem mọi entry trong archive là một subject của provenance.
+
+Quá trình tiếp nhận phân biệt digest của archive được tải về với digest của từng subject được lựa chọn. Digest thứ nhất giúp xác định byte của gói dữ liệu đã tiếp nhận; digest thứ hai phục vụ đối chiếu trực tiếp với khai báo về sản phẩm build. Việc sử dụng cùng một digest cho hai mục đích có thể tạo ra kết quả không nhất quán dù cả hai đối tượng đều hợp lệ.
+
+Sau khi lựa chọn subject, hệ thống sinh SBOM bằng Syft trên dữ liệu đã tiếp nhận và liên kết kết quả với subject tương ứng. Provenance được tiếp nhận nếu có, sau đó kiểm tra định dạng, các thông tin bắt buộc và khai báo digest trong phạm vi profile được hỗ trợ. Cách làm này giảm sự phụ thuộc vào metadata do job cung cấp. Tuy nhiên, việc sinh SBOM bên ngoài job không tự chứng minh danh mục thành phần đầy đủ; provenance chưa được xác thực mật mã cũng không thể được coi là lời khai có nguồn gốc đã xác minh.
+
+Nếu không thể tải artifact, không tìm thấy subject theo điều kiện lựa chọn hoặc provenance không tồn tại, hệ thống phải phân biệt các trường hợp này. Chẳng hạn, không tải được archive không đủ căn cứ để kết luận một tệp bắt buộc không có trong archive. Sự phân biệt này được sử dụng khi đánh giá quy tắc tĩnh (FR03, FR06 và FR07).
 
 \section{Mô hình Runtime Build Evidence}
-\label{sec:data-model}
+\label{sec:tk-evidence}
 
 \subsection{Cấu trúc tổng thể của mô hình}
-\label{subsec:envelope}
+
+Một danh sách sự kiện runtime chưa đủ để làm bằng chứng cho một build job, bởi nó không nhất thiết xác định được đối tượng được quan sát và giới hạn của quá trình quan sát. Mô hình Runtime Build Evidence được đề xuất nhằm cung cấp một cách biểu diễn thống nhất cho các thông tin này, độc lập tương đối với định dạng của cảm biến.
+
+Mô hình phân biệt bản mô tả bằng chứng (Evidence Manifest) với đối tượng chứa dữ liệu chi tiết. Manifest xác định ngữ cảnh build, phạm vi thực thi, các thông tin về quan sát và tham chiếu đến dữ liệu chi tiết thông qua định danh cùng digest. Đối tượng chi tiết chứa các sự kiện đã chuẩn hóa, kết quả quy kết và thông tin chẩn đoán. Tách hai phần giúp thành phần đánh giá xác định dữ liệu cần đọc mà không phải chứa toàn bộ luồng sự kiện trong một bản ghi metadata.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,
+ box/.style={draw,line width=.65pt,align=center,text width=5.5cm,inner sep=6pt},
+ arr/.style={-{Stealth[length=2mm]},line width=.6pt}]
+ \node[box,text width=8cm] (build) at (0,0) {\textbf{Build Context}\\Build Identity, pipeline, phiên bản mã nguồn};
+ \node[box,minimum height=2.1cm] (ev) at (-3.45,-2.85) {\textbf{Evidence Manifest}\\Phạm vi thực thi, thông tin quan sát\\Tham chiếu dữ liệu runtime};
+ \node[box,minimum height=2.1cm] (art) at (3.45,-2.85) {\textbf{Artifact Manifest}\\Nhóm subject, digest\\Tham chiếu SBOM, provenance};
+ \node[box,minimum height=1.9cm] (detail) at (-3.45,-5.75) {\textbf{Runtime Evidence}\\Scope, sự kiện, kết quả quy kết\\Thông tin thiếu và chẩn đoán};
+ \node[box,minimum height=1.9cm] (static) at (3.45,-5.75) {\textbf{Dữ liệu artifact}\\Subject và SBOM tương ứng\\Provenance nếu có};
+ \draw[arr] (build.south)--++(0,-.48)-|(ev.north);
+ \draw[arr] (build.south)--++(0,-.48)-|(art.north);
+ \draw[arr] (ev)--node[right,font=\footnotesize]{Tham chiếu}(detail);
+ \draw[arr] (art)--node[right,font=\footnotesize]{Tham chiếu}(static);
+ \node[draw,dashed,inner sep=6pt,fit=(ev)(detail),label={[font=\sffamily\footnotesize]below:Phạm vi bằng chứng runtime}]{};
+\end{tikzpicture}
+\caption{Mô hình khái niệm của Runtime Build Evidence và dữ liệu artifact.}
+\label{fig:tk-evidence-model}
+\end{figure}
+
+Như Hình~\ref{fig:tk-evidence-model}, dữ liệu artifact được mô tả bằng một manifest riêng. Hai mô hình sử dụng chung ngữ cảnh build để hỗ trợ việc đối chiếu, nhưng không đồng nhất thông tin provenance hay SBOM với sự kiện runtime. Định dạng bản ghi cần có phiên bản để bên tiếp nhận biết ngữ nghĩa của các trường, đồng thời phân biệt trạng thái tạo bằng chứng với kết quả đánh giá. Một bản ghi đã được hoàn tất không mặc nhiên là bằng chứng đầy đủ hoặc có nguồn gốc xác thực.
 
 \subsection{Định danh build và phạm vi thực thi}
-\label{subsec:build-identity}
+
+Cùng một commit có thể được build nhiều lần, trong khi job ID chỉ có ý nghĩa trong ngữ cảnh của nền tảng CI tương ứng. Do đó, định danh build được biểu diễn bằng bộ bốn thành phần:
+\begin{equation}
+ B=(\mathrm{provider},\mathrm{instance},\mathrm{projectID},\mathrm{jobID}).
+ \label{eq:tk-build}
+\end{equation}
+Pipeline ID và thông tin phiên bản mã nguồn bổ sung ngữ cảnh cho $B$. Chúng được dùng để kiểm tra tính nhất quán giữa các nguồn dữ liệu, thay vì thay thế định danh job.
+
+Ở cấp môi trường thực thi, một build có thể tạo nhiều container với vai trò khác nhau. Để phân biệt các lần khởi động của cùng một container, đề tài sử dụng Execution Scope, trong đó định danh một lần thực thi được xác lập từ:
+\begin{equation}
+ S=(\mathrm{hostID},\mathrm{bootID},\mathrm{runtime},\mathrm{containerID},t_s).
+ \label{eq:tk-scope}
+\end{equation}
+Ở đây, $t_s$ là thời điểm bắt đầu thực tế của container. Host ID và boot ID giúp phân biệt dữ liệu trên những máy chủ hoặc lần khởi động hệ điều hành khác nhau. Scope còn lưu thời điểm kết thúc $t_e$ nếu biết, vai trò container và quan hệ với build tương ứng. Thời điểm kết thúc là thông tin có thể được bổ sung trong quá trình quan sát, không phải thành phần định danh cố định.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,arr/.style={-{Stealth[length=2mm]},line width=.65pt},
+ b/.style={draw,line width=.6pt,align=center,inner sep=6pt,text width=3.3cm}]
+ \node[b,text width=5cm] (job) at (0,0) {Build job};
+ \node[b] (pre) at (-4.8,-1.65) {Container chuẩn bị};
+ \node[b] (build) at (0,-1.65) {Container BUILD};
+ \node[b] (svc) at (4.8,-1.65) {Container dịch vụ};
+ \draw[arr] (job.south)--++(0,-.35)-|(pre.north);
+ \draw[arr] (job)--(build);
+ \draw[arr] (job.south)--++(0,-.35)-|(svc.north);
+ \node[b,text width=4.5cm] (e1) at (-2.8,-3.4) {Execution Scope 1\\Lần khởi động thứ nhất};
+ \node[b,text width=4.5cm] (e2) at (2.8,-3.4) {Execution Scope 2\\Lần khởi động tiếp theo};
+ \draw[arr] (build.south)--++(0,-.35)-|(e1.north);
+ \draw[arr] (build.south)--++(0,-.35)-|(e2.north);
+\end{tikzpicture}
+\caption{Quan hệ giữa build job, container và từng lần thực thi.}
+\label{fig:tk-scope}
+\end{figure}
+
+Hình~\ref{fig:tk-scope} minh họa một job có nhiều container, trong đó container BUILD được khởi động lại. Việc phân biệt các scope giúp hệ thống tránh gộp các sự kiện của hai lần thực thi chỉ vì container ID giống nhau. Vai trò container còn cho phép xác định tập hành vi được đưa vào đánh giá; prototype mặc định tập trung vào container BUILD.
 
 \subsection{Mô hình dữ liệu hành vi runtime}
-\label{subsec:runtime-evidence-model}
+
+Để bộ đánh giá không phụ thuộc trực tiếp vào JSON của Tetragon, sự kiện được chuyển sang một mô hình chuẩn hóa gồm thông tin chung và thông tin đặc thù theo loại hành vi. Thông tin chung xác định nguồn, thời điểm, định danh container được quan sát và định danh lần thực thi tiến trình nếu có. Phần đặc thù chứa những giá trị cần thiết cho việc áp dụng quy tắc, chẳng hạn executable, đường dẫn ghi hoặc đích TCP.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Các nhóm thông tin trong một bản ghi sự kiện.}\label{tab:tk-event}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.27\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Nhóm thông tin} & \textbf{Ý nghĩa}\\
+\midrule
+Nguồn và thời điểm & Xác định nguồn sự kiện, loại hành vi và thời điểm được nguồn ghi nhận.\\
+Ngữ cảnh thực thi & Định danh container quan sát được; định danh tiến trình và tiến trình cha khi có.\\
+Nội dung hành vi & Executable, đường dẫn tệp và thông tin ghi, hoặc địa chỉ và cổng TCP đích tùy loại sự kiện.\\
+Kết quả quy kết & Scope và build tương ứng nếu xác định được; trạng thái liên kết và thông tin quan hệ tiến trình.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Thiết kế chỉ giữ các trường có ý nghĩa đối với liên kết hoặc đánh giá, không chủ động lưu toàn bộ tham số dòng lệnh, biến môi trường hay payload mạng. Điều này giảm lượng dữ liệu cần xử lý và nguy cơ đưa thông tin xác thực vào bằng chứng (NFR03). Những giá trị quan sát được vẫn có thể chứa thông tin nhạy cảm, vì vậy việc hạn chế trường dữ liệu không thay thế kiểm soát quyền đọc.
+
+Các bản ghi chưa được quy kết hoặc không thuộc loại hành vi được hỗ trợ vẫn cần được biểu diễn để bảo toàn giới hạn của quá trình quan sát. Riêng thông báo mất mát từ cảm biến là thông tin về chất lượng dữ liệu, không phải một hành vi được gán cho build job.
 
 \subsection{Mô hình biểu diễn tính đầy đủ và bất định}
-\label{subsec:evidence-bundle}
+
+Khoảng thời gian thu thập không nói lên hệ thống đã quan sát được bao nhiêu hành vi trong khoảng đó. Tương tự, bộ đếm mất sự kiện bằng không chỉ phản ánh điều nguồn dữ liệu báo cáo, không chứng minh mọi hành vi cần thiết đều được cảm biến ghi nhận. Mô hình vì thế tách bốn thuộc tính trong Bảng~\ref{tab:tk-uncertainty}, thay vì dùng một cờ duy nhất để đánh dấu bằng chứng đầy đủ.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Các thuộc tính mô tả giới hạn quan sát.}\label{tab:tk-uncertainty}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.28\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Thuộc tính} & \textbf{Ý nghĩa}\\
+\midrule
+Observation Window & Khoảng thời gian quan sát được báo cáo, không khẳng định quan sát liên tục.\\
+Coverage & Mức độ bao phủ được khai báo: chưa xác định, một phần hoặc được khai báo đầy đủ.\\
+Event Loss & Thông tin về mất sự kiện, phân biệt chưa biết, có báo cáo không mất và có báo cáo mất.\\
+Evidence Gaps & Các vấn đề đã nhận diện như bản ghi bị cắt, thiếu metadata, scope không xác định hoặc mơ hồ, và gián đoạn quan sát.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ví dụ, một phiên không nhận được thông báo mất mát nào phải giữ Event Loss ở trạng thái chưa xác định nếu nguồn không cung cấp căn cứ thích hợp, thay vì tự gán số sự kiện mất bằng không. Khi metadata về container bị thiếu, hệ thống vẫn có thể biết thời điểm nhận được các hành vi, nhưng chưa xác định được job tương ứng. Observation Window và Evidence Gaps khi đó phải được lưu độc lập.
+
+Các thuộc tính này hỗ trợ kiểm tra tính nhất quán của bằng chứng. Một khai báo quan sát đầy đủ không được đồng thời đi kèm khoảng trống đã biết, mất mát hoặc thiếu thông tin về scope được quan sát. Tuy nhiên, việc vượt qua kiểm tra nhất quán chỉ chứng minh các trường không mâu thuẫn theo mô hình; nó không xác thực lời khai của nguồn. Prototype không tự nâng Coverage thành đầy đủ chỉ vì đã thu thập thành công một phiên.
 
 \section{Cơ chế liên kết dữ liệu}
-\label{sec:correlation-design}
+\label{sec:tk-correlation}
 
 \subsection{Liên kết dữ liệu CI/CD và môi trường thực thi}
-\label{subsec:scope-id}
+
+Để giải quyết FR04, bước đầu tiên là xác định quan hệ giữa build job và các lần thực thi container. Trong phạm vi GitLab Runner dùng Docker executor, metadata của container cung cấp các nhãn về dự án, job, pipeline, commit và runner. Các thông tin này được đối chiếu với dữ liệu lấy từ CI/CD trong phạm vi máy chủ và phiên giám sát đã biết.
+
+Hệ thống nhóm các quan sát của cùng một container theo thời điểm bắt đầu thực tế để nhận diện từng lần thực thi. Những quan sát về cùng lần khởi động có thể bổ sung metadata cho nhau, nhưng nếu các giá trị đã biết mâu thuẫn thì không được tự lựa chọn một giá trị làm đúng. Trên cơ sở đó, việc liên kết chỉ chấp nhận một job tương ứng duy nhất theo project ID và job ID, đồng thời kiểm tra ràng buộc runner và sự nhất quán của pipeline, commit khi có. Thiếu thông tin kiểm tra bổ sung được ghi nhận ngay cả khi vẫn xác định được job từ các định danh bắt buộc.
+
+Kết quả của bước này là các Execution Scope gắn với Build Identity. Các lần thực thi chưa liên kết được hoặc có metadata mâu thuẫn vẫn cần được xét như những ứng viên cạnh tranh ở bước quy kết sự kiện. Nếu loại bỏ chúng quá sớm, hệ thống có thể chọn nhầm một scope còn lại dù quan sát ban đầu chưa đủ để xác định duy nhất.
 
 \subsection{Liên kết sự kiện runtime và build job}
-\label{subsec:prefix-interval}
+
+Một sự kiện runtime có thể chỉ chứa định danh rút gọn của container. Hệ thống trước hết đối chiếu định danh này với tập container ID đầy đủ đã quan sát; chỉ khi xác định được duy nhất một container mới xét đến vòng đời của nó. Sau đó, thời điểm sự kiện được đối chiếu với các lần thực thi của container tương ứng.
+
+Gọi $C(e)$ là tập container có định danh đầy đủ phù hợp với định danh quan sát được trong sự kiện $e$. Với $|C(e)|=1$, gọi $E_c$ là tập lần thực thi của container duy nhất đó. Tập ứng viên tại thời điểm $t(e)$ được xác định bởi:
+\begin{equation}
+ A(e)=\{s\in E_c\mid t_s(s)\le t(e),\quad
+ t_e(s)\text{ chưa biết hoặc }t(e)\le t_e(s)\}.
+ \label{eq:tk-candidates}
+\end{equation}
+Sự kiện được quy kết khi tập $A(e)$ chứa đúng một lần thực thi, metadata của lần thực thi nhất quán và quan hệ với job đã được xác lập. Thời điểm kết thúc chưa biết được giữ ở dạng mở, không lấy thời điểm khởi động tiếp theo làm thời điểm kết thúc giả định.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,arr/.style={-{Stealth[length=2mm]},line width=.65pt}]
+ \node[anchor=west,font=\bfseries] at (0,2.7) {Cùng một container ID};
+ \draw[arr] (0,0)--(13.4,0) node[below left,font=\footnotesize]{Thời gian};
+ \draw[fill=black!7,line width=.65pt] (1,1.4) rectangle (5.15,2.05);
+ \node at (3.075,1.725) {Scope 1};
+ \draw[fill=black!7,line width=.65pt] (7.6,1.4) rectangle (12,2.05);
+ \node at (9.8,1.725) {Scope 2};
+ \foreach \x/\lab in {1/$t_{s1}$,5.15/$t_{e1}$,7.6/$t_{s2}$,12/$t_{e2}$}{
+  \draw[densely dotted] (\x,1.4)--(\x,0);
+  \node[below,font=\footnotesize] at (\x,0){\lab};
+ }
+ \foreach \x/\e/\s in {3.0/$e_1$/Scope 1,6.35/$e_2$/Chưa xác định,10.1/$e_3$/Scope 2}{
+  \draw[dashed] (\x,.12)--(\x,1.3);
+  \fill (\x,0) circle (2pt);
+  \node[above] at (\x,.18){\e};
+  \node[draw,align=center,font=\footnotesize,inner sep=4pt,minimum width=2.35cm] at (\x,-1.05){\s};
+ }
+\end{tikzpicture}
+\caption{Ví dụ quy kết sự kiện theo vòng đời container với thời điểm kết thúc đã biết.}
+\label{fig:tk-epoch}
+\end{figure}
+
+Trong ví dụ ở Hình~\ref{fig:tk-epoch}, $e_1$ và $e_3$ thuộc hai lần thực thi khác nhau, còn $e_2$ nằm ngoài cả hai khoảng thời gian đã biết. Nếu thời điểm kết thúc của Scope 1 chưa được ghi nhận, $e_3$ có thể khớp cả hai lần thực thi; khi đó hệ thống không được chọn Scope 2 chỉ vì nó mới hơn.
+
+Ngoài việc xác định scope, mô hình sử dụng định danh lần thực thi tiến trình do cảm biến cung cấp để đối chiếu sự kiện với bản ghi thực thi đã quan sát. PID đơn lẻ không đủ tin cậy vì có thể được tái sử dụng hoặc được biểu diễn khác nhau giữa các PID namespace. Quan hệ giữa tiến trình và tiến trình cha được giữ khi có căn cứ từ dữ liệu; đây là quan hệ quan sát được, không phải đồ thị nhân quả hoàn chỉnh. Thiếu bản ghi thực thi cần thiết phải được biểu diễn như một giới hạn của bằng chứng.
 
 \subsection{Liên kết bằng chứng runtime và artifact}
-\label{subsec:lienket-runtime-artifact}
+
+Sau khi các sự kiện được quy kết, hệ thống có thể mô tả hành vi runtime theo từng job và đối chiếu với dữ liệu artifact được tiếp nhận từ chính job đó. Quan hệ này sử dụng Build Identity làm căn cứ chính; pipeline và phiên bản mã nguồn được kiểm tra để phát hiện thông tin mâu thuẫn giữa các bản ghi. Khi một thuộc tính ngữ cảnh chưa có, sự vắng mặt của nó không được dùng để xác nhận rằng hai lời khai đầy đủ đã khớp nhau.
+
+Việc liên kết còn cần kiểm tra quan hệ bên trong dữ liệu artifact. Digest của từng subject được tính trên byte tiếp nhận, so sánh với khai báo subject trong provenance nếu có; SBOM được đối chiếu với subject mà nó mô tả. Các tham chiếu cần trỏ đúng đối tượng đã lưu, không chỉ khớp tên tệp. Quan hệ giữa subject đã trích xuất và archive vẫn dựa trên kết quả xử lý của thành phần được giao nhiệm vụ; prototype không xác minh độc lập toàn bộ quá trình trích xuất.
+
+Cơ chế trên cho phép đối chiếu bằng chứng theo từng lần build, nhưng không suy ra rằng một tiến trình có ý định ghi vào một đường dẫn đã tạo ra chính xác các byte của subject. Việc xác lập quan hệ nhân quả như vậy cần thêm dữ liệu về quá trình thay đổi nội dung tệp, nằm ngoài phạm vi prototype.
 
 \subsection{Xử lý các trường hợp liên kết không xác định}
-\label{subsec:uncertainty-preservation}
+
+Kết quả liên kết không nên chỉ gồm những sự kiện đã quy kết thành công. Nếu loại bỏ các trường hợp còn mơ hồ, bộ đánh giá sẽ không biết có những hành vi có khả năng thuộc job nhưng chưa được kiểm tra. Bảng~\ref{tab:tk-resolution} trình bày ba nhóm kết quả cần phân biệt.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Cách xử lý kết quả liên kết dữ liệu.}\label{tab:tk-resolution}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.24\textwidth}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Kết quả} & \textbf{Điều kiện} & \textbf{Xử lý}\\
+\midrule
+Đã xác định & Có một scope hợp lệ và một job tương ứng. & Gắn sự kiện với scope và job để đánh giá.\\
+Chưa xác định & Thiếu định danh, thời điểm, metadata hoặc quan hệ với job. & Giữ sự kiện và ghi nhận lý do chưa xác định.\\
+Mơ hồ & Có nhiều ứng viên hoặc metadata mâu thuẫn. & Không chọn tùy ý một ứng viên; bảo toàn bất định.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong phiên có nhiều job, không phải mọi sự kiện chưa xác định đều liên quan đến tất cả các job. Thông tin về container, thời gian, vai trò và ngữ cảnh đã biết được sử dụng để thu hẹp phạm vi có thể liên quan. Các sự kiện xác định được là ngoài phạm vi đánh giá không tạo phát hiện cho job đó; những sự kiện có khả năng liên quan nhưng chưa đủ căn cứ phải được xét khi xác định giới hạn của kết quả. Chẳng hạn, khi sử dụng PID namespace riêng cho các container, sự kiện thực thi trên host chỉ được loại khỏi tập ứng viên nếu có thông tin namespace phù hợp với host đã biết và không có định danh container hay quan hệ tiến trình mâu thuẫn.
 
 \section{Build Security Policy}
-\label{sec:policy-design}
+\label{sec:tk-policy}
 
 \subsection{Cấu trúc chính sách}
-\label{subsec:policy-snapshot}
+
+Hành vi của một build phụ thuộc vào công cụ, dependency và mục đích của job, nên khó xác lập một tập hành vi bình thường chung cho mọi pipeline. Trong phạm vi prototype, RABIV sử dụng chính sách do người quản trị xác định thay vì học baseline từ lịch sử thực thi. Cách tiếp cận này giúp giải thích trực tiếp lý do một hành vi bị đánh giá là vi phạm, nhưng đòi hỏi người quản trị hiểu những thao tác cần thiết của quá trình build.
+
+Một chính sách gồm định danh, phiên bản và tập quy tắc. Mỗi quy tắc có định danh riêng, loại quy tắc và các tham số phù hợp với loại đó. Phạm vi áp dụng được xác định thông qua cấu hình phiên giám sát, bao gồm dự án, runner, vai trò container cần đánh giá và lựa chọn artifact theo job. Như vậy, người quản trị có thể lựa chọn chính sách phù hợp với pipeline mà không cần đưa toàn bộ ngữ cảnh CI/CD vào từng quy tắc.
+
+Chính sách được xác định trước khi phiên bắt đầu và được ràng buộc với kết quả đánh giá bằng định danh, phiên bản và digest. Nếu nội dung chính sách bị thay đổi trong lúc xử lý, hệ thống không được tiếp tục đánh giá như thể đang sử dụng cùng một chính sách. Thiết kế này giúp các kết quả của một phiên có căn cứ nhất quán (FR05, NFR01, NFR06).
 
 \subsection{Các quy tắc chính sách}
-\label{subsec:policy-rules}
+
+Quy tắc allowlist và denylist được định nghĩa trên từng loại hành vi. Với allowlist, một hành vi thuộc phạm vi quy tắc nhưng không khớp điều kiện cho phép là vi phạm. Với denylist, vi phạm xảy ra khi hành vi khớp điều kiện cấm. Các quy tắc được đánh giá độc lập; một quy tắc cho phép không ghi đè kết quả của quy tắc cấm.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Các nhóm quy tắc runtime.}\label{tab:tk-runtime-policy}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.21\textwidth}>{\raggedright\arraybackslash}p{.22\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Hành vi} & \textbf{Quy tắc} & \textbf{Điều kiện đối chiếu}\\
+\midrule
+Thực thi tiến trình & Allowlist, denylist & Đường dẫn executable khớp danh sách được khai báo.\\
+Kết nối TCP & Allowlist, denylist & Địa chỉ đích thuộc dải IP được khai báo và cổng đích phù hợp.\\
+Ý định ghi tệp & Denylist & Đường dẫn khớp tệp hoặc nằm trong thư mục cần bảo vệ.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Giả sử một job chỉ cần thực thi một số công cụ build đã biết. Người quản trị có thể sử dụng allowlist để phát hiện executable ngoài danh sách, hoặc sử dụng denylist để phát hiện một số công cụ không được phép. Hai cách có phạm vi phát hiện khác nhau: allowlist đòi hỏi mô tả đầy đủ hơn tập hành vi mong muốn, còn denylist không phát hiện hành vi chưa được quy định là cấm. Nếu chính sách chỉ chứa denylist, RABIV không tự bổ sung một allowlist ngầm.
+
+Đối với dữ liệu tĩnh, điều kiện kiểm tra không có dạng danh sách hành vi cho phép hoặc bị cấm. Chúng được biểu diễn thành các yêu cầu đối với artifact và metadata, như trong Bảng~\ref{tab:tk-static-policy}.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Các nhóm quy tắc kiểm tra dữ liệu tĩnh.}\label{tab:tk-static-policy}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.36\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Quy tắc} & \textbf{Điều kiện cần kiểm tra}\\
+\midrule
+Đối chiếu digest artifact & Digest của subject đã tiếp nhận khớp khai báo trong provenance.\\
+Yêu cầu provenance & Có provenance hợp lệ theo định dạng được hỗ trợ.\\
+Kiểm tra tính đầy đủ của provenance & Có các thông tin bắt buộc theo profile được hỗ trợ và khai báo về các subject đã chọn.\\
+Kiểm tra liên kết SBOM & SBOM phù hợp định dạng và ràng buộc với subject được kiểm tra.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các quy tắc tĩnh chỉ kiểm tra những điều kiện có thể xác định từ dữ liệu và tham chiếu đã tiếp nhận. Việc digest khớp hoặc provenance có đủ trường không chứng minh quá trình build đáng tin cậy hay đạt một mức SLSA cụ thể.
 
 \subsection{Cơ chế đánh giá quy tắc}
-\label{subsec:policy-evaluation}
+
+Trước khi đánh giá, hệ thống xác định quy tắc nào thuộc phạm vi của job và kiểm tra các bằng chứng được cung cấp. Quy tắc runtime chỉ áp dụng cho các loại hành vi tương ứng trong những scope được lựa chọn. Quy tắc tĩnh sử dụng các subject và metadata thuộc đối tượng cần kiểm chứng. Quy tắc ngoài phạm vi được ghi nhận là không áp dụng, thay vì được tính như một điều kiện đã thỏa mãn.
+
+Gọi $M_r(e)$ là điều kiện một sự kiện $e$ khớp tham số của quy tắc runtime $r$. Đối với một sự kiện đã được quy kết, thuộc phạm vi áp dụng và có giá trị sử dụng được, điều kiện tạo phát hiện vi phạm được biểu diễn như sau:
+\begin{equation}
+ V_r(e)=
+ \begin{cases}
+  \neg M_r(e), & r\text{ là quy tắc allowlist},\\
+  M_r(e), & r\text{ là quy tắc denylist}.
+ \end{cases}
+ \label{eq:tk-rule}
+\end{equation}
+Điều kiện này không được áp dụng trực tiếp lên một sự kiện chưa xác định được job. Nếu một sự kiện như vậy có khả năng liên quan đến quy tắc, bộ đánh giá ghi nhận bất định thay vì tạo phát hiện vi phạm cho một job chưa được xác định. Trường hợp trường dữ liệu cần kiểm tra không hợp lệ cũng không được coi là một giá trị đã khớp hay không khớp.
+
+Đối với quy tắc tĩnh, cần phân biệt việc xác nhận một yêu cầu không được đáp ứng với việc chưa thể kiểm tra yêu cầu. Ví dụ, digest khác với digest được khai báo là một sai lệch có thể xác định; nếu chưa thu được provenance, hệ thống không có căn cứ để thực hiện phép đối chiếu đó. Một quy tắc bắt buộc có provenance vẫn có thể báo vi phạm khi sự vắng mặt của provenance đã được xác định từ dữ liệu tiếp nhận. Lỗi đọc hoặc dữ liệu mâu thuẫn được ghi nhận riêng.
+
+Kết quả của mỗi quy tắc gồm trạng thái đánh giá, lý do, các tham chiếu đến bằng chứng và những phát hiện cụ thể nếu có. Những giới hạn còn tồn tại không được xóa bỏ khi đã tìm được một vi phạm. Cách biểu diễn này cung cấp đầu vào cho bước tổng hợp ở Mục~\ref{sec:tk-assessment} và cho phép người vận hành kiểm tra căn cứ của kết quả thay vì chỉ nhận một giá trị đúng hoặc sai.
 
 \section{Cơ chế bảo vệ hệ thống kiểm chứng}
-\label{sec:boundary-protection}
+\label{sec:tk-protect}
 
 \subsection{Phân tách đặc quyền và cô lập thành phần}
-\label{subsec:worker-isolation}
+
+Hệ thống kiểm chứng cần truy cập Docker và cảm biến trên runner, đồng thời xử lý artifact do build job cung cấp. Hai nhiệm vụ này có yêu cầu quyền hạn khác nhau: nhiệm vụ thứ nhất cần quyền truy cập tài nguyên máy chủ, trong khi nhiệm vụ thứ hai phải hạn chế tối đa quyền do dữ liệu đầu vào có thể không đáng tin. Nếu tất cả được thực hiện bởi một tiến trình có đặc quyền cao, lỗi trong quá trình phân tích archive có thể ảnh hưởng đến toàn bộ hệ thống.
+
+RABIV phân chia chức năng theo trách nhiệm và giới hạn quyền của từng vai trò (NFR02, NFR03). Thành phần điều phối không nhận toàn quyền quản trị máy chủ. Thay vào đó, một cơ chế khởi chạy có thẩm quyền thực hiện những thao tác đã được định nghĩa trước, cấp quyền và môi trường thực thi phù hợp cho từng thành phần. Điều này hạn chế khả năng một yêu cầu điều phối trở thành lệnh quản trị tùy ý.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Phân chia trách nhiệm và quyền truy cập.}\label{tab:tk-roles}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.20\textwidth}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Vai trò} & \textbf{Trách nhiệm} & \textbf{Quyền và dữ liệu cần thiết}\\
+\midrule
+Controller & Điều phối công việc và tổng hợp phiên. & Yêu cầu thao tác cho phép, đọc đánh giá, ghi tổng hợp.\\
+Capture & Thu thập dữ liệu từ Docker và Tetragon. & Quyền truy cập nguồn telemetry, ghi dữ liệu thu thập.\\
+Fetch & Truy cập GitLab, tiếp nhận metadata và artifact. & Thông tin xác thực GitLab, ghi dữ liệu tiếp nhận.\\
+Collector & Liên kết và xây dựng bằng chứng runtime. & Đọc metadata và dữ liệu thu thập, ghi bằng chứng runtime.\\
+Worker & Phân tích archive, xử lý subject và sinh SBOM. & Đọc archive được giao, ghi kết quả trong vùng xử lý riêng.\\
+Finalizer & Hoàn thiện dữ liệu artifact từ các kết quả xử lý. & Đọc dữ liệu tiếp nhận và kết quả Worker, ghi dữ liệu artifact.\\
+Verifier & Đánh giá bằng chứng theo chính sách. & Đọc bằng chứng và artifact, ghi kết quả đánh giá.\\
+Operator & Xem báo cáo. & Quyền đọc các báo cáo đã công bố.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các vai trò trong Bảng~\ref{tab:tk-roles} không nhất thiết tương ứng với các chương trình độc lập. Capture được tách khỏi Collector để phần xử lý và liên kết runtime không cần quyền điều khiển Docker. Tương tự, Fetch có quyền kết nối GitLab nhưng không trực tiếp phân tích archive; Worker thực hiện phân tích trong môi trường cô lập không có quyền truy cập thông tin xác thực hoặc kết nối IP ra ngoài. Finalizer tiếp nhận kết quả xử lý để hoàn thiện dữ liệu artifact, không mặc nhiên coi các lời khai của Worker là bằng chứng đã được xác thực.
 
 \subsection{Bảo vệ dữ liệu và bằng chứng}
-\label{subsec:snapshot-protocol}
+
+Để hạn chế T05 và T09, hệ thống cần kiểm soát cả việc trao đổi dữ liệu lẫn tính nhất quán của các đối tượng được chuyển giao. Thiết kế sử dụng các kênh lưu trữ cục bộ có bên ghi và bên đọc xác định. Với mô hình triển khai trên một host, cách này không cần thêm dịch vụ trung gian để lưu hoặc chuyển tiếp bằng chứng, nhưng phụ thuộc vào cơ chế phân quyền và lưu trữ của hệ điều hành. Bên đọc không có quyền sửa vùng dữ liệu đã công bố; mỗi thành phần chỉ ghi được vào kênh thuộc trách nhiệm của nó. Cấu hình quyền và vị trí kênh do người quản trị xác lập, không được lấy tùy ý từ metadata của job.
+
+Một đối tượng chưa hoàn tất có thể gây lỗi nếu thành phần tiếp theo đọc nó ngay trong lúc đang ghi. Vì vậy, dữ liệu được tạo trong vùng riêng trước khi công bố dưới một định danh cố định. Việc chuyển giao chỉ hoàn thành khi toàn bộ nội dung đã được ghi, digest đã được xác lập và đối tượng được công bố nguyên tử. Tên đối tượng đã tồn tại không được ghi đè bằng dữ liệu khác. Nếu không xác nhận được quá trình công bố hoàn tất, thành phần tiếp nhận không được mặc nhiên coi dữ liệu đã sẵn sàng.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,
+ b/.style={draw,line width=.6pt,align=center,text width=3.5cm,minimum height=15mm,inner sep=4pt},
+ arr/.style={-{Stealth[length=2mm]},line width=.65pt}]
+ \node[b] (write) at (-5,0) {Bên ghi\\Vùng dữ liệu tạm};
+ \node[b] (store) at (0,0) {Đối tượng đã công bố\\Định danh, nội dung};
+ \node[b] (read) at (5,0) {Bên đọc\\Kiểm tra, sử dụng};
+ \draw[arr] (write)--node[above=2pt,font=\footnotesize,align=center]{Công bố}(store);
+ \draw[arr] (store)--node[above,font=\footnotesize]{Đọc}(read);
+ \node[draw,align=center,text width=6cm,inner sep=5pt] (ref) at (0,-2.25) {Tham chiếu: định danh và SHA-256};
+ \draw[arr] (write.south)--++(0,-.5)|-(ref.west);
+ \draw[arr] (ref.east)-| (read.south);
+\end{tikzpicture}
+\caption{Nguyên tắc chuyển giao đối tượng giữa bên ghi và bên đọc.}
+\label{fig:tk-handoff}
+\end{figure}
+
+Khi sử dụng đối tượng, bên đọc phải đối chiếu digest tính từ byte nhận được với digest trong tham chiếu, kiểm tra loại bản ghi và ràng buộc với ngữ cảnh của công việc đang thực hiện. Chỉ so khớp digest không đủ để ngăn ghép nhầm đối tượng hợp lệ của một job khác. Tương tự, chính sách và cấu hình được ràng buộc với phiên để hạn chế thay đổi điều kiện đánh giá giữa các giai đoạn.
+
+Cơ chế này cung cấp tính bất biến ở mức giao thức chuyển giao trong phạm vi giả định tin cậy, không phải một kho dữ liệu chống sửa đổi tuyệt đối. Nếu đối phương có thể thay đổi đồng thời đối tượng và tham chiếu tin cậy, mã băm không tự chứng minh nguồn gốc của dữ liệu.
 
 \subsection{Kiểm soát dữ liệu đầu vào và tài nguyên}
-\label{subsec:kiemsoat-dauvao-tainguyen}
+
+Ngoài kiểm soát quyền truy cập, hệ thống cần kiểm tra dữ liệu trước khi sử dụng, đặc biệt là archive và các bản ghi JSON do nguồn không đáng tin cung cấp. Một dữ liệu hợp lệ về cú pháp chưa chắc phù hợp với ngữ cảnh build; ngược lại, một dữ liệu có digest đúng vẫn có thể chứa cấu trúc gây cạn tài nguyên. Vì vậy, các điều kiện kiểm tra phải bao gồm cả cấu trúc, ngữ nghĩa và giới hạn xử lý.
+
+Đối với bản ghi có cấu trúc, hệ thống sử dụng lược đồ xác định trước, từ chối các trường không hỗ trợ và những biểu diễn mơ hồ như khóa trùng. Các định danh, thời điểm, tham chiếu và quan hệ giữa các trường được kiểm tra trước khi sử dụng làm bằng chứng. Đối với archive, chỉ các entry phù hợp với điều kiện lựa chọn mới được tiếp nhận làm subject, nhưng toàn bộ danh mục entry phải được kiểm tra để hạn chế đường dẫn không an toàn, kiểu tệp không hỗ trợ và dữ liệu nén bất thường.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Các giới hạn tài nguyên ở từng giai đoạn.}\label{tab:tk-limits}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.28\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Giai đoạn} & \textbf{Giới hạn cần áp dụng}\\
+\midrule
+Dò tìm và thu thập & Thời lượng phiên, số job, số bản ghi và kích thước dữ liệu thu thập.\\
+Xử lý artifact & Kích thước archive, số entry, kích thước giải nén và tỷ lệ nén.\\
+Liên kết và đánh giá & Kích thước đối tượng được tạo, số thao tác và thời gian xử lý.\\
+Thực thi thành phần & Bộ nhớ, CPU, số tiến trình và thời hạn của công việc.\\
+Lưu trữ & Ngân sách dữ liệu của phiên và kích thước các báo cáo.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các giới hạn trong Bảng~\ref{tab:tk-limits} được áp dụng ở nhiều giai đoạn vì kích thước đầu vào không quyết định hoàn toàn kích thước đầu ra hoặc mức sử dụng bộ nhớ. Chẳng hạn, quá trình giải nén có thể làm tăng đáng kể lượng dữ liệu cần xử lý, còn quá trình liên kết bổ sung thông tin vào mỗi sự kiện. Khi vượt giới hạn, hệ thống dừng hoặc đánh dấu công việc chưa hoàn tất và giữ lại thông tin chẩn đoán cần thiết. Những cơ chế này giảm nguy cơ cạn tài nguyên (T07, NFR05), không bảo đảm hệ thống không thể gặp lỗi tài nguyên hay xác lập một ngưỡng overhead khi chưa đo thực nghiệm.
 
 \section{Cơ chế đánh giá và báo cáo}
-\label{sec:release-gate}
+\label{sec:tk-assessment}
 
 \subsection{Tổng hợp kết quả đánh giá}
-\label{subsec:three-layers}
+
+Việc sử dụng kết quả nhị phân đạt hoặc không đạt sẽ làm mất sự khác biệt giữa vi phạm đã quan sát, lỗi xử lý và tình trạng chưa đủ bằng chứng. Vì vậy, kết quả đánh giá của RABIV được biểu diễn bằng bốn trạng thái có ngữ nghĩa như Bảng~\ref{tab:tk-status}.
+
+\begin{table}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Ngữ nghĩa các trạng thái đánh giá.}\label{tab:tk-status}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.38\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Trạng thái} & \textbf{Ý nghĩa}\\
+\midrule
+\texttt{VIOLATION} & Có căn cứ xác định ít nhất một điều kiện chính sách bị vi phạm.\\
+\texttt{ERROR} & Có lỗi ảnh hưởng đến việc đánh giá hoặc tính hợp lệ của dữ liệu.\\
+\texttt{INCONCLUSIVE} & Chưa đủ căn cứ để kết luận đối với điều kiện cần kiểm tra.\\
+\texttt{NO\_VIOLATION\_OBSERVED} & Không phát hiện vi phạm trong phạm vi đánh giá đã thực hiện; không chứng nhận build an toàn.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kết quả của một job được tổng hợp từ trạng thái của các quy tắc áp dụng được và các vấn đề về bằng chứng. Để không che khuất phát hiện đã xác định khi một phần dữ liệu khác bị thiếu, hệ thống sử dụng thứ tự ưu tiên:
+\begin{equation*}
+ \text{VIOLATION}\succ\text{ERROR}\succ\text{INCONCLUSIVE}\succ\text{NO VIOLATION OBSERVED}.
+\end{equation*}
+Trạng thái có mức ưu tiên cao nhất trở thành kết quả tổng hợp, trong khi các kết quả thành phần, lỗi và thông tin bất định vẫn được giữ lại. Nếu không có quy tắc nào áp dụng được, hệ thống không kết luận rằng build không vi phạm. Việc tổng hợp còn phân biệt kết quả runtime và tĩnh để người vận hành biết phát hiện xuất phát từ nguồn dữ liệu nào.
+
+Một phiên có Coverage chưa xác định vẫn có thể không ghi nhận vi phạm theo những quy tắc và dữ liệu đã đánh giá. Do đó, trạng thái \texttt{NO\_VIOLATION\_OBSERVED} không được diễn giải thành bảo đảm đầy đủ; thông tin về phạm vi quan sát phải đi kèm kết quả. Tương tự, lỗi vận hành của phiên không làm mất giá trị của một phát hiện có căn cứ đã được ghi nhận.
 
 \subsection{Mô hình báo cáo kết quả}
-\label{subsec:decision-record}
+
+Báo cáo được tổ chức theo hai cấp. Báo cáo job lưu ngữ cảnh build, chính sách, các tham chiếu bằng chứng, phạm vi quan sát, kết quả từng quy tắc và các phát hiện. Báo cáo phiên tổng hợp trạng thái xử lý của các job, tham chiếu đến báo cáo tương ứng và thông tin về tình trạng thu thập, lỗi hoặc công việc chưa hoàn tất. Cách tổ chức này cho phép theo dõi nhiều job trong một phiên mà không cần lặp lại toàn bộ dữ liệu chi tiết.
+
+Trong lúc phiên đang thu thập, checkpoint có thể được tạo định kỳ để đánh giá phần dữ liệu runtime đã tích lũy. Nếu có phát hiện vi phạm đủ căn cứ tại thời điểm đó, hệ thống phát cảnh báo sớm và lưu tham chiếu đến kết quả checkpoint. Cảnh báo được phân biệt với báo cáo cuối cùng, bởi những dữ liệu thu thập sau đó có thể bổ sung hoặc làm thay đổi căn cứ quy kết. Đánh giá cuối cùng được thực hiện độc lập trên dữ liệu đã xử lý của phiên, sau đó đối chiếu với các cảnh báo tạm thời. Chuỗi checkpoint cần nhất quán về phần dữ liệu đã ghi nhận; việc thay đổi tiền tố sự kiện không được xem là sự tiếp nối hợp lệ.
+
+Các thông báo trong quá trình giám sát và báo cáo có cấu trúc cho phép người vận hành theo dõi kết quả bằng các công cụ dòng lệnh. Prototype không cần một giao diện chuyên biệt để thực hiện chức năng cảnh báo hay báo cáo. Trạng thái thực thi CI, trạng thái xử lý của phiên và trạng thái đánh giá bảo mật được phân biệt: một job CI thành công vẫn có thể vi phạm chính sách, còn một phiên hoàn tất với vi phạm là một trường hợp phát hiện thành công, không phải lỗi vận hành.
+
+Trong giai đoạn LVTN, kết quả đánh giá này có thể trở thành một phần đầu vào của Dynamic Release Gate, cùng với bằng chứng đã xác thực, chính sách có thẩm quyền và ngữ cảnh phát hành được cung cấp độc lập. Release Gate cần xác định liệu có đủ căn cứ để cho phép phát hành artifact hay không; đây là quyết định khác với việc không quan sát thấy vi phạm. Trong phạm vi DACN, đầu ra của RABIV dừng ở báo cáo đánh giá, không trực tiếp thay đổi trạng thái pipeline hoặc cấp quyền đưa artifact lên registry.

@@ -4,13 +4,30 @@
 %  CHƯƠNG 8 — TỔNG KẾT VÀ ĐỊNH HƯỚNG PHÁT TRIỂN
 % =====================================================================
 \chapter{Tổng kết và định hướng phát triển}
-\label{ch:tongket}
+\label{chap:tongket}
 
 \section{Kết quả đạt được}
-\label{sec:ketqua}
+
+Đề tài tiếp cận bài toán xác minh tính toàn vẹn quá trình build bằng cách bổ sung dữ liệu hành vi runtime vào các phương pháp xác minh artifact. Trên cơ sở phân tích đặc điểm của môi trường CI/CD và mô hình mối đe dọa, nhóm đã đề xuất kiến trúc hệ thống RABIV cùng các yêu cầu về thu thập, liên kết, đánh giá và bảo vệ bằng chứng.
+
+Đóng góp chính về thiết kế là mô hình Runtime Build Evidence và cơ chế liên kết dữ liệu theo ngữ cảnh build. Mô hình phân biệt định danh job với phạm vi thực thi của container, đồng thời biểu diễn những giới hạn quan sát và trường hợp chưa thể quy kết sự kiện. Kết hợp với Build Security Policy, hệ thống có thể đánh giá hành vi runtime và dữ liệu artifact theo các quy tắc đã xác định mà không đánh đồng việc thiếu bằng chứng với sự an toàn của quá trình build.
+
+Hệ thống được hiện thực trên Linux với GitLab Runner, Docker, Tetragon và Syft. Các thành phần thu thập, xử lý và đánh giá được phân tách về quyền hạn, phối hợp trong một phiên giám sát và cung cấp báo cáo theo từng job. Kết quả kiểm thử ban đầu cho thấy hệ thống có thể xử lý build thông thường, phát hiện vi phạm chính sách, nhận diện sai lệch digest của artifact và phát cảnh báo sớm trong các kịch bản có kiểm soát. Qua đó, nhóm đã kiểm chứng tính khả thi của hướng tiếp cận ở chế độ quan sát, làm cơ sở phát triển cơ chế quyết định phát hành trong luận văn tốt nghiệp.
 
 \section{Hạn chế}
-\label{sec:hanche}
+
+Phạm vi giám sát phụ thuộc vào các hành vi được nguồn telemetry hỗ trợ và chính sách do người quản trị xác định. Vì dữ liệu quan sát có thể không đầy đủ, kết quả không phát hiện vi phạm không đồng nghĩa với việc build an toàn. Liên kết giữa runtime evidence và artifact hiện chủ yếu dựa trên ngữ cảnh build chung, chưa chứng minh quan hệ nhân quả giữa thao tác của tiến trình và nội dung cuối cùng của artifact.
+
+Trong phạm vi Đồ án chuyên ngành , việc chuẩn bị môi trường, cấu hình chính sách và khởi động phiên giám sát còn mang tính thủ công. Người vận hành theo dõi thông báo và đọc báo cáo JSON để xem kết quả; hệ thống chưa trực tiếp kiểm soát việc phát hành artifact. Việc xây dựng allowlist phù hợp với từng workload cũng cần được thực hiện cẩn thận để tránh đánh dấu nhầm hành vi hợp lệ của dự án là vi phạm chính sách.
+
+Các thử nghiệm được thực hiện trên một số workload và cấu hình runner nhất định. Nhóm chưa có đủ số liệu để đánh giá tổng quát hiệu quả phát hiện, mức tiêu thụ tài nguyên và ảnh hưởng đến thời gian build. Khả năng hoạt động ngoài môi trường Linux với Docker executor cũng chưa được kiểm chứng.
 
 \section{Định hướng phát triển}
-\label{sec:kehoach}
+
+Trong giai đoạn luận văn tốt nghiệp, nhóm sẽ hoàn thiện cơ chế liên kết giữa runtime evidence, SBOM và provenance, kết hợp xác thực nguồn gốc với đánh giá độ tin cậy của bằng chứng. Những thông tin về phạm vi quan sát, dữ liệu thiếu và tính nhất quán cần được sử dụng để xác định liệu bằng chứng có đủ căn cứ cho quyết định phát hành hay không. Bên cạnh đó, việc hoàn thiện giao diện giám sát, truy vấn báo cáo và quy trình cài đặt sẽ giúp giảm thao tác thủ công khi vận hành hệ thống.
+
+Trọng tâm tiếp theo là tích hợp Dynamic Release Gate vào quy trình CI/CD trước khi đưa artifact lên registry. Quyết định phát hành phải dựa trên bằng chứng đã xác thực, chính sách có thẩm quyền và ngữ cảnh phát hành được cung cấp độc lập. Hệ thống không được cấp quyền phát hành chỉ vì chưa phát hiện vi phạm, đặc biệt khi không đủ căn cứ xác minh sự tương ứng giữa bằng chứng và artifact cần phát hành.
+
+Để đánh giá hiệu quả của giải pháp, nhóm sẽ mở rộng các kịch bản mô phỏng tấn công chuỗi cung ứng trên runner trong môi trường kiểm soát. Bên cạnh việc đối chiếu hành vi kỳ vọng với phát hiện thực tế, các thử nghiệm cần đo độ trễ cảnh báo, tỷ lệ phát hiện và tỷ lệ cảnh báo sai. Việc thay đổi workload và số job chạy đồng thời sẽ phục vụ đánh giá mức sử dụng CPU, bộ nhớ, lưu trữ và ảnh hưởng đến thời gian build.
+
+Về kiến trúc, nhóm sẽ nghiên cứu khả năng mở rộng sang Kubernetes-based runners và môi trường distributed build. Khi dữ liệu được thu thập trên nhiều máy chủ, cơ chế nhận diện phạm vi thực thi, liên kết bằng chứng và xác định ranh giới tin cậy cần được điều chỉnh để duy trì khả năng truy vết về đúng build job.

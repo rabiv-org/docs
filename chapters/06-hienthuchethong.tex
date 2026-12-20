@@ -4,37 +4,689 @@
 %  CHƯƠNG 6 — HIỆN THỰC HỆ THỐNG
 % =====================================================================
 \chapter{Hiện thực hệ thống}
-\label{ch:hienthuc}
+\label{chap:hienthuc}
 
 \section{Tổ chức mã nguồn}
-\label{sec:tochuc-manguon}
+\label{sec:ht-source}
 
-\section{Các thành phần hệ thống}
-\label{sec:cacthanhphan-hienthuc}
+Quá trình kiểm chứng trong hệ thống đòi hỏi sự phối hợp giữa nhiều thành phần sử dụng các nguồn dữ liệu và quyền truy cập khác nhau. Để bảo đảm tính nhất quán trong quá trình xử lý, các thành phần sử dụng chung mô hình dữ liệu, định danh build và cấu trúc bằng chứng. Mã nguồn được tổ chức theo hướng phân tách mô hình dữ liệu, logic nghiệp vụ và phần giao tiếp với hạ tầng, với trách nhiệm của từng nhóm package được trình bày trong bảng sau.
 
-\subsection{Thành phần điều phối}
-\label{subsec:hienthuc-dieuphoi}
+\begin{table}[!htbp]
+\centering
+\caption{Các nhóm package phục vụ chức năng cốt lõi của RABIV.}
+\label{tab:ht-packages}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{4.1cm}X@{}}
+\toprule
+\textbf{Thư mục} & \textbf{Vai trò} \\
+\midrule
+\texttt{internal/domain} & Định danh build, mô hình bằng chứng, artifact, provenance và các quy tắc chính sách. \\
+\texttt{contracts/v1} & Cấu trúc và điều kiện hợp lệ của các bản ghi trao đổi giữa thành phần. \\
+\texttt{internal/app} & Điều phối phiên, thu thập, liên kết dữ liệu, xử lý artifact và đánh giá chính sách. \\
+\texttt{internal/adapters} & Tích hợp GitLab, Docker, Tetragon, Syft, systemd và hệ thống tệp. \\
+\texttt{internal/platform} & Các tiện ích kỹ thuật dùng chung, bao gồm kiểm tra dữ liệu JSON. \\
+\texttt{cmd} & Các chương trình thực thi và điểm kết nối giữa logic xử lý với adapter. \\
+\texttt{deploy} & Cấu hình mẫu và định nghĩa systemd unit. \\
+\texttt{test} & Các kịch bản kiểm thử phối hợp nhiều thành phần. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-\subsection{Thành phần thu thập và xử lý dữ liệu runtime}
-\label{subsec:hienthuc-collector}
+Việc phân tách logic nghiệp vụ khỏi các adapter giúp giảm sự phụ thuộc của hệ thống kiểm chứng vào những công nghệ tích hợp. Khi thay đổi phương thức thu thập dữ liệu từ một nguồn, các thuật toán liên kết và đánh giá có thể được giữ nguyên nếu cấu trúc dữ liệu đầu vào vẫn được bảo toàn. Cách tổ chức này đồng thời tạo điều kiện kiểm thử độc lập từng chức năng bằng các tập dữ liệu xác định trước, đặc biệt đối với những trường hợp liên kết không chính xác, thiếu bằng chứng hoặc vi phạm chính sách vốn khó tái hiện một cách nhất quán trong môi trường CI/CD thực tế.
 
-\subsection{Thành phần tiếp nhận và xử lý dữ liệu artifact}
-\label{subsec:hienthuc-ingestor}
+\section{Cấu hình và khởi tạo phiên giám sát}
+\label{sec:ht-config}
 
-\subsection{Thành phần đánh giá và báo cáo}
-\label{subsec:hienthuc-verifier}
+\subsection{Cấu hình hệ thống và Build Security Policy}
+
+RABIV được triển khai trên máy chủ GitLab Runner sử dụng Docker executor. Tetragon hoạt động độc lập với hệ thống và cung cấp sự kiện thông qua Unix socket; Syft được gọi khi phân tích artifact. Các quyền truy cập và đường dẫn đến công cụ được thiết lập trước khi khởi động phiên giám sát. Build job không được cấp quyền truy cập Docker socket của máy chủ.
+
+Cấu hình được phân thành ba tệp để người quản trị có thể thay đổi phạm vi giám sát và chính sách mà không cần thay đổi phân quyền giữa các thành phần.
+
+\begin{table}[H]
+\centering
+\caption{Các tệp cấu hình sử dụng khi triển khai hệ thống.}
+\label{tab:ht-config}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{4.5cm}X@{}}
+\toprule
+\textbf{Tệp} & \textbf{Nội dung} \\
+\midrule
+\path{/etc/rabiv/deployment.json} & Định danh các vai trò, nhóm, đường dẫn executable, socket, kênh lưu trữ và giới hạn xử lý. \\
+\path{/etc/rabiv/config.json} & Project, runner, host, phạm vi thu thập, chính sách, lựa chọn artifact và giới hạn phiên. \\
+\path{/etc/rabiv/policy.json} & Các quy tắc Build Security Policy được áp dụng. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tệp cấu hình phiên chứa định danh project, runner và máy chủ cần giám sát, cùng các giới hạn về thời gian, số bản ghi và số job xử lý đồng thời. Đối với artifact, cấu hình chỉ định tên job và các selector dùng để chọn subject cần kiểm chứng. Ví dụ sau minh họa một phiên thu thập kéo dài 180 giây, với chu kỳ dò tìm job là 5 giây và checkpoint được bật.
+
+\begin{lstlisting}[caption={Cấu hình monitor minh họa với checkpoint được bật.},breaklines=true,label={lst:ht-config}]
+{
+  "schema_version": 1,
+  "gitlab": {
+    "instance": "https://gitlab.example.com",
+    "project_id": "123", "runner_id": "42",
+    "runner_system_id": "s_example", "artifact_origins": []
+  },
+  "host_id": "runner-example",
+  "capture": {
+    "duration_seconds": 180,
+    "max_bytes": 67108864, "max_records": 100000,
+    "checkpoint_interval_seconds": 10
+  },
+  "poll_interval_seconds": 5, "max_inflight_jobs": 3,
+  "runtime_roles": ["BUILD"],
+  "policy_path": "/etc/rabiv/policy.json",
+  "artifact_selection": [{"job": "build-linux",
+    "subjects": ["dist/*.bin"],
+    "provenance": "artifacts-metadata.json"}],
+  "deployment_profile": "/etc/rabiv/deployment.json",
+  "report_directory": "/var/lib/rabiv-monitor/reports"
+}
+\end{lstlisting}
+
+Mỗi quy tắc trong Build Security Policy được chuyển từ JSON sang kiểu tương ứng trong package \texttt{internal/domain/policy}. Hệ thống kiểm tra kiểu quy tắc và các tham số được hỗ trợ trước khi sử dụng. Đoạn cấu hình dưới đây gồm một quy tắc cấm hành vi có ý định ghi vào thư mục được bảo vệ và một quy tắc yêu cầu đối chiếu digest của artifact với giá trị do provenance khai báo.
+
+\begin{lstlisting}[caption={Ví dụ cấu hình Build Security Policy.},breaklines=true,label={lst:ht-policy}]
+{
+  "schema_version": 1,
+  "id": "observe-example",
+  "version": "1",
+  "rules": [
+    {"id": "protected-directory",
+     "type": "file.write_intent.deny",
+     "parameters": {"directories": ["/etc/ssh"]}},
+    {"id": "artifact-digest",
+     "type": "artifact.require_digest_match",
+     "parameters": {}}
+  ]
+}
+\end{lstlisting}
+
+Digest của tệp cấu hình và policy được xác định từ nội dung byte đã đọc. Khi mở phiên, Launcher kiểm tra các digest do Controller gửi và cố định chính sách cho phiên. Các yêu cầu đánh giá sau đó được ràng buộc với ngữ cảnh đã xác định, tránh sử dụng những phiên bản chính sách khác nhau giữa các giai đoạn.
+
+\subsection{Khởi tạo và điều phối phiên giám sát}
+
+Phần giám sát và kiểm chứng cốt lõi được tổ chức thành bốn chương trình thực thi ở Bảng~\ref{tab:ht-binaries}. Việc phân chia chương trình không đồng nhất với phân chia đặc quyền: một chương trình có thể được khởi chạy dưới những vai trò và tài khoản khác nhau.
+
+\begin{table}[H]
+\centering
+\caption{Các chương trình thực thi trong phạm vi kiểm chứng cốt lõi.}
+\label{tab:ht-binaries}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{3.9cm}p{3.4cm}X@{}}
+\toprule
+\textbf{Chương trình} & \textbf{Vai trò} & \textbf{Chức năng} \\
+\midrule
+\texttt{rabiv} & Controller; Launcher & Điều phối, tiếp nhận lệnh quản trị và khởi chạy các vai trò được phép. \\
+\texttt{rabiv-collector} & Capture; Collector & Thu thập, chuẩn hóa và tạo bằng chứng runtime. \\
+\texttt{rabiv-ingestor} & Fetch; Worker; Finalizer & Tiếp nhận dữ liệu CI/CD, xử lý archive và hoàn thiện dữ liệu artifact. \\
+\texttt{rabiv-verifier} & Verifier & Đánh giá checkpoint và bằng chứng cuối cùng theo chính sách. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Controller được khởi chạy qua \texttt{rabiv monitor}. Thay vì gọi trực tiếp các công cụ cần quyền cao, Controller gửi yêu cầu đến Launcher qua Unix socket. Các thao tác như mở phiên, khởi động Capture, dò tìm job, xử lý artifact và đánh giá đều thuộc giao thức điều khiển trong \texttt{internal/app/monitor/control.go}. Launcher xác định vai trò được phép thực hiện thao tác dựa trên trạng thái phiên; thông tin về executable và môi trường thực thi được lấy từ deployment profile.
+
+Sau khi mở phiên, Controller khởi động Capture và chờ trạng thái \texttt{READY}. Việc dò tìm job bắt đầu khi thành phần thu thập đã sẵn sàng. Trong suốt thời gian giám sát, Controller tiếp nhận kết quả từ các yêu cầu bất đồng bộ, cập nhật danh sách job và yêu cầu đánh giá checkpoint nếu chức năng này được bật.
+
+Khi Capture kết thúc, Controller đợi các thao tác còn đang thực hiện ổn định và cập nhật thông tin job. Hàm \texttt{finalize} điều phối các giai đoạn tiếp nhận artifact, tạo bằng chứng runtime, xử lý dữ liệu tĩnh và đánh giá. Trích đoạn dưới đây cho thấy cách phân bổ thời gian trong giai đoạn này.
+
+% Nguon: internal/app/monitor/finalize.go
+\begin{lstlisting}[caption={Điều phối các giai đoạn hoàn tất phiên (trích hàm \texttt{finalize}).},label={lst:ht-finalize},breaklines=true,breakatwhitespace=false]
+fetch, stopFetch := context.WithDeadline(ctx, start.Add(grace/3))
+e.phase(s, "ACQUIRING")
+e.parallel(fetch, len(s.order), func(ctx context.Context, i int) { e.fetchJob(ctx, s, i) })
+stopFetch()
+runtime, stopRuntime := context.WithDeadline(ctx, start.Add(grace/2))
+e.phase(s, "PROCESSING_RUNTIME")
+r, err := e.Control.Execute(runtime, Request{Operation: ProcessCapture, Session: s.summary.SessionID}, nil)
+stopRuntime()
+if err != nil || r.State != "COMPLETED" {
+    s.summary.Codes = append(s.summary.Codes, "RUNTIME_FAILED")
+}
+// Static scanning cannot consume the deadline before independent runtime
+// processing. Both domains still feed the same final core assessment.
+static, stopStatic := context.WithDeadline(ctx, start.Add(grace*3/4))
+e.phase(s, "PROCESSING_STATIC")
+e.parallel(static, len(s.order), func(ctx context.Context, i int) { e.processJob(ctx, s, i) })
+stopStatic()
+report, cancelReports := context.WithDeadline(ctx, start.Add(grace*9/10))
+e.phase(s, "ASSESSING")
+e.parallel(report, len(s.order), func(ctx context.Context, i int) { e.assessJob(ctx, s, i) })
+cancelReports()
+\end{lstlisting}
+
+Các deadline được tính từ cùng thời điểm bắt đầu giai đoạn hoàn tất phiên, không phải từ thời điểm bắt đầu từng thao tác. Vì vậy, quá trình phân tích artifact không được phép kéo dài đến mức chiếm hết thời gian dành cho xử lý runtime và đánh giá. Các công việc theo job còn chịu giới hạn \texttt{MaxInflight}; lỗi được lưu theo từng job hoặc theo phiên để đưa vào báo cáo.
+
+Sau khi người quản trị thiết lập quyền, tệp cấu hình và thông tin xác thực, phiên có thể được khởi động theo các lệnh sau.
+
+\begin{lstlisting}[caption={Khởi động và theo dõi hệ thống đã được cấu hình.},breaklines=true,label={lst:ht-run}]
+sudo systemctl start rabiv-launcher.socket
+rabiv policy validate --file /etc/rabiv/policy.json
+sudo rabiv auth configure
+sudo rabiv auth check
+sudo systemctl start rabiv-monitor.service
+sudo journalctl -fu rabiv-monitor.service -o cat
+\end{lstlisting}
+
+Khi nhận được thông báo \texttt{CAPTURE\_READY}, người vận hành có thể kích hoạt pipeline cần quan sát. Các bản ghi sự kiện được theo dõi qua systemd journal.
+
+\section{Giám sát quá trình build}
+\label{sec:ht-monitoring}
+
+\subsection{Dò tìm và theo dõi build job}
+
+Trong thời gian thu thập runtime, Controller yêu cầu Launcher dò tìm job định kỳ. Launcher khởi chạy vai trò Fetch để truy vấn GitLab API theo project đã cấu hình. Adapter GitLab đọc danh sách job theo từng trang và chuyển thông tin nhận được sang \texttt{acquire.DiscoveredJob}, trong đó \texttt{build.Context} lưu định danh build, pipeline và thông tin commit; trạng thái, thông tin runner và các mốc thời gian của job được lưu cùng bản ghi.
+
+Việc một job xuất hiện trong kết quả truy vấn không có nghĩa là job đó thuộc phạm vi giám sát. Launcher loại những job đã kết thúc trước thời điểm phiên được mở và kiểm tra sự phù hợp của runner đối với các job mới. Hàm \texttt{runnerBinding} phân biệt trường hợp job thuộc runner khác với trường hợp chưa đủ metadata để xác định runner.
+
+% Nguon: internal/adapters/launcher/acquisition_linux.go
+\begin{lstlisting}[caption={Kiểm tra quan hệ giữa job và runner.},label={lst:ht-runner},breaklines=true,breakatwhitespace=false]
+func runnerBinding(j acquire.DiscoveredJob, c monitor.Config) string {
+    if j.RunnerID == "" || j.RunnerSystemID == "" {
+        return "UNRESOLVED_RUNNER"
+    }
+    if j.RunnerID != c.GitLab.RunnerID || j.RunnerSystemID != c.GitLab.RunnerSystemID {
+        return "EXCLUDED_RUNNER"
+    }
+    return "MATCHED"
+}
+\end{lstlisting}
+
+Job thuộc runner khác bị loại khỏi danh sách xử lý; job chưa có đủ định danh runner có thể được đăng ký với trạng thái chưa xác định để tiếp tục cập nhật, nhưng chưa được tiếp nhận artifact như một job đã xác định. Khi metadata của cùng một build được trả về ở lần truy vấn tiếp theo, Launcher sử dụng định danh build để tìm lại handle đã cấp và cập nhật bản ghi thay vì tạo thêm một job. Việc lọc ở bước này thu hẹp tập job trước khi liên kết với dữ liệu runtime; nó không thay thế việc đối chiếu metadata của container tại Mục~\ref{sec:ht-correlation}.
+
+\subsection{Thu thập dữ liệu runtime}
+
+Capture tiếp nhận dữ liệu từ hai nguồn trong suốt khoảng thời gian giám sát. Qua Docker API, nó đăng ký nhận lifecycle event, lấy inventory container và định kỳ cập nhật metadata bằng các thao tác inspect. Mốc bắt đầu, kết thúc container được lấy từ trạng thái thực tế do Docker trả về; thời điểm nhận sự kiện lifecycle không được dùng để điền những mốc còn thiếu.
+
+Nguồn còn lại là luồng sự kiện của Tetragon, được đọc qua chương trình \texttt{tetra}. Hai luồng được đọc bất đồng bộ, trong khi trạng thái capture được cập nhật tập trung trong vòng lặp nhận bản ghi của \texttt{captureState}. Khi thời gian thu thập kết thúc hoặc luồng dữ liệu bị gián đoạn, Capture dừng các reader và ghi nhận trạng thái kết thúc, bao gồm những trường hợp mất dữ liệu hoặc còn bản ghi chưa được xử lý.
+
+Adapter \texttt{internal/adapters/tetragon} thực hiện bước chuyển đổi ban đầu từ JSON của Tetragon sang \texttt{correlate.Event}. Việc chuyển đổi giới hạn dữ liệu vào những trường cần thiết cho cơ chế liên kết và các quy tắc được hỗ trợ, thay vì đưa toàn bộ thông tin về tiến trình vào bằng chứng.
+
+\begin{table}[H]
+\centering
+\caption{Ánh xạ một số sự kiện Tetragon sang mô hình runtime.}
+\label{tab:ht-normalize}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{5.0cm}p{4.15cm}X@{}}
+\toprule
+\textbf{Dữ liệu nguồn} & \textbf{Loại đã chuẩn hóa} & \textbf{Dữ liệu đặc thù} \\
+\midrule
+\texttt{process\_exec} & \texttt{PROCESS\_EXEC} & Executable, định danh tiến trình. \\
+\texttt{process\_exit} & \texttt{PROCESS\_EXIT} & Định danh tiến trình kết thúc. \\
+\texttt{process\_kprobe}\newline\path{security_file_permission} & \texttt{FILE\_WRITE\_INTENT} & Đường dẫn và write mask. \\
+\texttt{process\_kprobe}\newline\texttt{tcp\_connect} & \texttt{TCP\_CONNECT} & Địa chỉ IP và TCP port. \\
+\texttt{rate\_limit\_info} & \texttt{SOURCE\_LOSS} & Số sự kiện mất do nguồn báo cáo. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Cụ thể, một sự kiện \path{security_file_permission} chỉ được nhận diện là ý định ghi khi đối số hợp lệ và bit yêu cầu ghi được thiết lập; đây chưa phải bằng chứng rằng thao tác ghi đã thành công. Adapter cũng kiểm tra địa chỉ và cổng trước khi tạo sự kiện \texttt{TCP\_CONNECT}. Các bản ghi lỗi, sự kiện chưa được hỗ trợ và thông tin mất sự kiện được ghi nhận dưới dạng chẩn đoán hoặc gap theo trường hợp tương ứng. Kết quả của Capture là đối tượng \texttt{runtime-capture/v1}, chứa các quan sát container, sự kiện, khoảng thời gian quan sát và tình trạng thu thập.
+
+\subsection{Đánh giá checkpoint và cảnh báo sớm}
+
+Khi checkpoint được bật, Capture định kỳ tạo snapshot từ phần dữ liệu đã tích lũy. Snapshot đã được công bố trong kênh lưu trữ mới có thể được Launcher đưa vào một yêu cầu đánh giá checkpoint. Collector thực hiện liên kết cho tập job được biết tại thời điểm đó; Verifier đánh giá các quy tắc runtime trên dữ liệu tương ứng mà không cần đợi artifact của job.
+
+Controller truy vấn descriptor checkpoint mới nhất trong vòng lặp giám sát. Nếu dữ liệu và tập job không thay đổi, hoặc chưa có job phù hợp để đánh giá, Launcher có thể bỏ qua lần yêu cầu đó. Một checkpoint đang xử lý không làm phát sinh hàng đợi không giới hạn các yêu cầu checkpoint mới.
+
+Trước khi sử dụng kết quả, Controller gọi \texttt{checkCheckpoint} để xác nhận ngữ cảnh của phiên và kiểm tra các job được tham chiếu. Với cảnh báo, hàm này còn yêu cầu job đã được xác định thuộc runner, định danh build phải khớp và host ID phải đúng với cấu hình.
+
+% Nguon: internal/app/monitor/checkpoints.go
+\begin{lstlisting}[caption={Kiểm tra ngữ cảnh của kết quả checkpoint.},label={lst:ht-checkpoint},breaklines=true,breakatwhitespace=false]
+func (e Engine) checkCheckpoint(s *sessionState, r verify.RuntimeCheckpointResult) error {
+    if verify.ValidateCheckpointResult(r) != nil || r.SessionID != s.summary.SessionID || r.ConfigDigest != e.ConfigDigest || r.PolicyDigest != e.PolicyDigest {
+        return ErrRequest
+    }
+    for _, job := range r.Jobs {
+        if _, exists := s.jobs[job.Handle]; !exists {
+            return ErrRequest
+        }
+    }
+    for _, alert := range r.Alerts {
+        j, exists := s.jobs[alert.Handle]
+        if !exists || j.Binding != "MATCHED" || j.Metadata.Build.Identity != alert.Build || alert.HostID != e.Config.HostID {
+            return ErrRequest
+        }
+    }
+    return nil
+}
+\end{lstlisting}
+
+Controller tiếp tục kiểm tra tham chiếu checkpoint, số thứ tự và số lượng kết quả trước khi chấp nhận. Các cảnh báo đã phát được nhận diện theo alert ID; cảnh báo mới được gửi bằng sự kiện \texttt{EARLY\_ALERT} nếu chưa vượt giới hạn số cảnh báo. Cơ chế này cung cấp thông tin vi phạm cho người vận hành ngay trong phiên giám sát, không can thiệp vào quá trình thực thi job.
+
+Việc đánh giá checkpoint sử dụng phần bằng chứng hiện có, do đó kết quả chỉ mang tính tạm thời. RABIV vẫn thực hiện đánh giá cuối cùng trên dữ liệu hoàn tất và lưu kết quả đối chiếu với những cảnh báo đã phát trước đó.
+
+\section{Xử lý dữ liệu và tạo bằng chứng}
+\label{sec:ht-evidence}
+
+\subsection{Tiếp nhận dữ liệu artifact}
+
+Sau khi kết thúc thu thập, Controller yêu cầu tiếp nhận artifact của các job thuộc runner đã xác định và đã đạt trạng thái kết thúc theo metadata CI/CD. Vai trò Fetch thực hiện lại việc kiểm tra ngữ cảnh job trước khi gọi API tải archive. Việc kiểm tra này cần thiết vì metadata có thể thay đổi từ thời điểm dò tìm job đến thời điểm tải dữ liệu.
+
+Fetch không phân tích cấu trúc ZIP hoặc gọi công cụ quét. Nó chỉ tiếp nhận metadata và nội dung archive trong phạm vi giới hạn, sau đó tính digest và ghi đối tượng vào các kênh lưu trữ đã được cấp. Hàm \texttt{FetchTo} tiếp nhận dữ liệu một lần rồi phân phối đến ba kênh độc lập. Collector chỉ nhận phần metadata cần cho liên kết runtime, còn Worker và Finalizer nhận dữ liệu có chứa archive.
+
+% Nguon: internal/app/ingest/fetch.go
+\begin{lstlisting}[caption={Phân phối dữ liệu tiếp nhận tới các kênh riêng (trích hàm \texttt{FetchTo}).},label={lst:ht-fetch},breaklines=true,breakatwhitespace=false]
+refs.Collector, err = persist(ctx, out.Collector, id, f, true, maxArchive)
+if err != nil {
+    return refs, err
+}
+refs.Worker, err = persist(ctx, out.Worker, id, f, false, maxArchive)
+if err != nil {
+    return refs, err
+}
+refs.Finalizer, err = persist(ctx, out.Finalizer, id, f, false, maxArchive)
+return refs, err
+\end{lstlisting}
+
+Tham số \texttt{metadataOnly} trong hàm \texttt{persist} quyết định archive có được ghi vào kênh tương ứng hay không. Các tham chiếu đã ghi được trả về theo từng kênh kể cả khi thao tác ở kênh tiếp theo thất bại. Nhờ đó, hệ thống không xác nhận thành công toàn bộ bước tiếp nhận khi mới ghi được một phần dữ liệu; đồng thời Collector không cần được cấp quyền đọc archive chỉ để nhận diện build.
+
+\subsection{Chuẩn hóa và liên kết dữ liệu runtime}
+\label{sec:ht-correlation}
+
+Sau khi dữ liệu job được cập nhật, Collector đọc đối tượng capture và thực hiện bước liên kết trong package \texttt{internal/app/correlate}. Khác với chuyển đổi định dạng ở thời điểm thu thập, bước này sử dụng đồng thời metadata CI/CD và dữ liệu container để xác định phạm vi thực thi của từng build.
+
+Các quan sát về container được nhóm theo container ID đầy đủ và thời điểm bắt đầu thực thi (epoch). Để tạo Execution Scope, Collector đối chiếu nhãn project, job và runner system ID với thông tin đã thu nhận; pipeline ID và commit SHA, khi có mặt, cũng phải phù hợp. Nếu metadata mâu thuẫn hoặc không thể xác định một build duy nhất thì không tạo scope từ quan sát đó. Việc thiếu một số nhãn bổ sung được ghi nhận qua gap thay vì tự điền từ giả định.
+
+Định danh scope được tạo từ host ID, boot ID, container runtime, container ID và thời điểm bắt đầu thực thi. Cách xác định này giúp phân biệt các lần thực thi của cùng một container khi nó được khởi động lại. Digest tạo ra là định danh của scope, không phải chứng nhận nguồn gốc của container.
+
+% Nguon: internal/app/correlate/resolve.go
+\begin{lstlisting}[caption={Tạo Scope ID từ thông tin lần thực thi container.},label={lst:ht-scope},breaklines=true,breakatwhitespace=false]
+func scopeID(c Capture, o Container) string {
+    h := sha256.Sum256([]byte(c.HostID + "\x00" + c.BootID + "\x00DOCKER\x00" + o.ID + "\x00" + o.StartedAt.Format(time.RFC3339Nano)))
+    return "scope-" + hex.EncodeToString(h[:])
+}
+\end{lstlisting}
+
+Đối với các sự kiện Tetragon, container ID quan sát được có thể chỉ là prefix của định danh đầy đủ. Collector lập chỉ mục các ID đã biết và các epoch của từng container. Hàm \texttt{match} sử dụng tìm kiếm nhị phân để tìm ID phù hợp, sau đó tìm epoch tương ứng với thời điểm sự kiện.
+
+% Nguon: internal/app/correlate/resolve.go
+\begin{lstlisting}[caption={Tra cứu container và epoch theo thời điểm sự kiện.},label={lst:ht-attribution},breaklines=true,breakatwhitespace=false]
+func (index epochIndex) match(prefix string, at time.Time) (*Scope, bool) {
+    i := sort.SearchStrings(index.ids, prefix)
+    if i == len(index.ids) || !strings.HasPrefix(index.ids[i], prefix) {
+        return nil, false
+    }
+    if i+1 < len(index.ids) && strings.HasPrefix(index.ids[i+1], prefix) {
+        return nil, true
+    }
+    series := index.series[index.ids[i]]
+    n := sort.Search(len(series), func(i int) bool { return series[i].start.After(at) })
+    if n == 0 || !active(series[n-1].latest, at) {
+        return nil, false
+    }
+    row := series[n-1]
+    if active(row.second, at) || row.latest.contradictory {
+        return nil, true
+    }
+    return row.latest.scope, false
+}
+\end{lstlisting}
+
+Một prefix khớp với nhiều ID phải được xem là mơ hồ. Trong trường hợp chỉ có một ID phù hợp, hệ thống vẫn phải xác định được duy nhất epoch còn hiệu lực tại thời điểm sự kiện; epoch chồng lấn hoặc metadata mâu thuẫn được xử lý như trường hợp mơ hồ. Nếu chưa có scope hợp lệ, sự kiện vẫn được lưu với trạng thái chưa quy kết. Giá trị PID đơn lẻ không được sử dụng để suy ra quan hệ với build.
+
+Sau khi xác định scope, Collector sử dụng exec ID và parent exec ID để đối chiếu sự kiện với các quan sát thực thi tiến trình có cùng ngữ cảnh. Các sự kiện thiếu thông tin hoặc không nhất quán được ghi nhận trong giới hạn của bằng chứng. Đối với sự kiện không mang định danh container, nhận diện tiến trình host chỉ được thực hiện khi có căn cứ namespace phù hợp.
+
+Khi phiên có nhiều job, việc liên kết toàn bộ capture cho từng job sẽ dẫn đến lặp lại dữ liệu và các thao tác xử lý. Hàm \texttt{ProduceBatch} thực hiện liên kết trên tập build context rồi ghi một đối tượng runtime evidence dùng chung. Mỗi Evidence Manifest giữ tham chiếu đến đối tượng đó cùng danh sách scope của job tương ứng. Những job không đủ metadata để tạo bằng chứng hoàn chỉnh có manifest biểu diễn trạng thái thất bại.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,
+ b/.style={draw,line width=.6pt,align=center,text width=4.1cm,minimum height=10mm,inner sep=4pt},
+ arr/.style={-{Stealth[length=2mm]},line width=.65pt}]
+ \node[b] (capture) at (-3,0) {Capture snapshot\\\texttt{runtime-capture/v1}};
+ \node[b] (ctx) at (3,0) {Danh sách build context\\Metadata từ Fetch};
+ \node[b,text width=5.3cm] (batch) at (0,-2.35) {\texttt{ProduceBatch}\\Liên kết dữ liệu};
+ \node[b,text width=5.3cm] (obj) at (0,-4.55) {Đối tượng runtime evidence\\Dùng chung trong lô xử lý};
+ \node[b] (m1) at (-3,-6.9) {Evidence Manifest\\Job A};
+ \node[b] (m2) at (3,-6.9) {Evidence Manifest\\Job B};
+ \draw[arr] (capture.south)--++(0,-.6)-|([xshift=-1.4cm]batch.north);
+ \draw[arr] (ctx.south)--++(0,-.6)-|([xshift=1.4cm]batch.north);
+ \draw[arr] (batch)--(obj);
+ \draw[arr] (obj.south)--++(0,-.65)-|(m1.north);
+ \draw[arr] (obj.south)--++(0,-.65)-|(m2.north);
+\end{tikzpicture}
+\caption{Tạo bằng chứng runtime theo lô. Các manifest giữ ngữ cảnh của từng job và tham chiếu đến đối tượng dữ liệu chung.}
+\label{fig:ht-batch}
+\end{figure}
+
+Các trường Observation Window, Coverage, Event Loss và Gaps được lưu cùng bằng chứng để Verifier xem xét trong quá trình đánh giá. Coverage được đặt là \texttt{UNKNOWN} vì khoảng thời gian thu thập và số lượng sự kiện không đủ để chứng minh mức độ bao phủ của cảm biến. Tương tự, khi không xác định được số sự kiện bị mất, hệ thống không mặc định rằng không có mất mát.
+
+\subsection{Phân tích tĩnh và hoàn thiện bằng chứng artifact}
+
+Worker đọc archive từ kênh Fetch--Worker và xác định các subject phù hợp với selector của job. Trước khi đọc nội dung, bộ xử lý kiểm tra danh sách entry của archive theo các điều kiện ở Mục~\ref{sec:ht-input}. Chỉ những nội dung được chọn cùng dữ liệu metadata cần thiết mới được đọc; hệ thống không giải nén toàn bộ archive vào một thư mục.
+
+Digest của archive và digest của từng subject được tính riêng. Đối với mỗi subject được xử lý, Worker lưu đối tượng byte và sử dụng digest của đối tượng làm giá trị ràng buộc khi gọi scanner. Adapter Syft nhận byte của subject, kiểm tra digest rồi ghi vào một tệp tạm có tên do hệ thống sinh trong workspace riêng. Syft được gọi với định dạng đầu ra \texttt{syft-json}, sau đó kết quả được kiểm tra trước khi lưu.
+
+% Nguon: internal/app/ingest/worker.go
+\begin{lstlisting}[caption={Lưu subject và kết quả quét SBOM theo từng đối tượng.},label={lst:ht-scan},breaklines=true,breakatwhitespace=false]
+func (r *WorkerResult) scanSubjects(ctx context.Context, out acquire.Sink, scanner Scanner, subjects []SubjectBytes, maxEntry, maxSBOM int64) error {
+    for _, s := range subjects {
+        subject, err := r.storeSubject(ctx, out, s, maxEntry)
+        if err != nil {
+            return err
+        }
+        if r.Failure != nil {
+            continue // Keep later validated bytes; do not resume failed scanning.
+        }
+        sbom, e := scanner.Scan(ctx, s.Bytes, subject.Digest)
+        if e != nil {
+            r.Failure = acquire.Failure(e)
+            // Scanner failure is a producer outcome; channel failures return errors.
+            if r.Selection == nil {
+                return nil // Preserve the legacy v2 processing profile.
+            }
+            continue
+        }
+        ref, e := storeContent(ctx, out, sbom, maxSBOM)
+        if e != nil {
+            return e
+        }
+        r.SBOMs = append(r.SBOMs, SBOMObject{Subject: subject, Reference: ref})
+    }
+
+    return nil
+}
+\end{lstlisting}
+
+Hàm \texttt{scanSubjects} ghi tham chiếu subject và kết quả SBOM theo từng đối tượng. Nếu scanner thất bại trong chế độ sử dụng selector, lỗi được lưu vào Worker Result; các subject hợp lệ còn lại vẫn có thể được lưu mà không tiếp tục quét. Việc giữ bản ghi lỗi giúp Finalizer và Verifier phân biệt dữ liệu chưa được phân tích với dữ liệu đã có SBOM hợp lệ.
+
+Finalizer không chấp nhận kết quả của Worker chỉ vì quá trình phân tích đã kết thúc. Nó đọc dữ liệu Fetch từ kênh riêng, đối chiếu Worker Result với job, archive và yêu cầu lựa chọn subject do hệ thống xác định. Trích đoạn sau là phần kiểm tra ràng buộc đối với cấu hình sử dụng selector trong hàm \texttt{bindWorkerResult}.
+
+% Nguon: internal/app/ingest/finalize.go
+\begin{lstlisting}[caption={Kiểm tra ràng buộc job, archive và selector (trích hàm \texttt{bindWorkerResult}).},label={lst:ht-worker-bind},breaklines=true,breakatwhitespace=false]
+if !r.JobRef.Equal(q.JobRef) || !r.Build.Consistent(job.Build) || r.Build.ValidateComplete() != nil || job.Archive == nil || !r.Archive.Equal(*job.Archive) {
+    return errors.New("worker job/archive binding mismatch")
+}
+if q.Selection != nil {
+    if r.Selection == nil || !r.Selection.Request.Equal(*q.Selection) || r.Selection.Digest != q.Selection.Digest() {
+        return errors.New("worker selection/locator binding mismatch")
+    }
+    return nil
+}
+\end{lstlisting}
+
+Sau bước đối chiếu, Finalizer sao chép các đối tượng cần sử dụng sang kênh artifact. Nội dung subject được kiểm tra lại với digest đã khai báo trước khi tạo Artifact Manifest; metadata về provenance và SBOM được lưu dưới dạng đối tượng có tham chiếu. Các kết quả không hoàn chỉnh được biểu diễn bằng trạng thái và thông tin lỗi thích hợp, thay vì tự tạo manifest hợp lệ từ những dữ liệu còn thiếu.
+
+Runtime Build Evidence và Artifact Manifest được liên kết qua Build Context và ngữ cảnh yêu cầu đánh giá. Liên kết này cho phép kiểm tra các đối tượng có thuộc cùng build đang được đánh giá hay không; nó không chứng minh tiến trình nào đã tạo ra từng byte của artifact, cũng không xác thực chữ ký của provenance.
+
+\section{Đánh giá và báo cáo}
+\label{sec:ht-assessment}
+
+\subsection{Đánh giá bằng chứng theo chính sách}
+
+Sau khi hoàn thiện các bước xử lý, Launcher chuyển tham chiếu bằng chứng runtime, artifact và chính sách của phiên cho Verifier. Hàm \texttt{verify.Assess} kiểm tra ngữ cảnh, các manifest và đối tượng được tham chiếu rồi thực hiện những quy tắc thuộc phạm vi đánh giá. Hai nhóm kiểm tra runtime và dữ liệu tĩnh sử dụng chung cấu trúc \texttt{RuleResult} để lưu trạng thái, số đối tượng được đánh giá, lý do và phát hiện vi phạm.
+
+Đối với runtime, mỗi quy tắc chỉ được áp dụng cho loại sự kiện phù hợp. Quy tắc deny xác định vi phạm khi giá trị quan sát khớp điều kiện cấm, còn quy tắc allow đối với executable và kết nối TCP xác định vi phạm khi giá trị nằm ngoài tập được phép. Hàm \texttt{evaluateObservation} thực hiện việc đánh giá quan sát đã được lựa chọn cho job.
+
+% Nguon: internal/app/verify/evaluate_runtime.go
+\begin{lstlisting}[caption={Đánh giá một quan sát runtime theo quy tắc.},label={lst:ht-runtime-rule},breaklines=true,breakatwhitespace=false]
+func (f runtimeFacts) evaluateObservation(r *RuleResult, rule policy.Rule, observation runtimeObservation, budget *findingBudget) {
+    e := observation.row.Event
+    if f.scoped && !observation.row.ProcessObserved {
+        r.note(Inconclusive, "PROCESS_LINKAGE_UNAVAILABLE")
+    }
+    matches, usable, value := runtimeMatch(rule, e)
+    if !usable {
+        r.note(Inconclusive, "RUNTIME_VALUE_UNUSABLE")
+        return
+    }
+    r.Evaluated++
+    violates := matches
+    if rule.Type == policy.ProcessAllow || rule.Type == policy.TCPAllow {
+        violates = !matches
+    }
+    if violates {
+        r.note(Violation, "RUNTIME_RULE_VIOLATED")
+        index, at := observation.index, e.At
+        budget.add(r, Finding{Reference: *f.summary.Object, EventIndex: &index, ScopeID: observation.row.ScopeID, At: &at, Kind: e.Kind, Value: value, Port: e.DestinationPort})
+    }
+}
+\end{lstlisting}
+
+Nếu giá trị quan sát không thể sử dụng hoặc thiếu thông tin liên kết tiến trình, hệ thống ghi nhận sự bất định. Những quan sát có khả năng liên quan nhưng chưa được quy kết được xử lý riêng; chúng không tự trở thành phát hiện vi phạm của một job. Khi xác định được vi phạm, Verifier lưu tham chiếu đến đối tượng bằng chứng, chỉ số sự kiện và scope để có thể truy lại dữ liệu dùng cho kết luận.
+
+Đối với đánh giá tĩnh, Verifier đọc Artifact Manifest và các đối tượng được tham chiếu để kiểm tra subject, provenance và SBOM. Quy tắc digest đối chiếu giá trị SHA-256 của subject đã được kiểm tra tính toàn vẹn với giá trị khai báo theo tên subject trong provenance.
+
+% Nguon: internal/app/verify/evaluate_static.go
+\begin{lstlisting}[caption={Đối chiếu digest của subject với nội dung khai báo (trích hàm \texttt{evaluateDigests}).},label={lst:ht-digest},breaklines=true,breakatwhitespace=false]
+claims := map[string]artifact.Digest{}
+for _, s := range f.provenance.Claim.Subjects {
+    claims[s.Name] = s.Digest
+}
+for _, s := range f.subjects {
+    if !s.valid {
+        r.note(AssessmentError, "SUBJECT_INTEGRITY_OR_READ_FAILED")
+        continue
+    }
+    claim, exists := claims[s.object.Subject.Name]
+    if !exists {
+        r.note(Inconclusive, "SUBJECT_CLAIM_MISSING")
+        continue
+    }
+    r.Evaluated++
+    actual := s.object.Subject.Digest
+    if actual != claim {
+        r.note(Violation, "SUBJECT_DIGEST_MISMATCH")
+        budget.add(r, Finding{Reference: s.object.Reference, Subject: s.object.Subject.Name, Actual: &actual, Claimed: &claim})
+    } else {
+        r.note(NoViolationObserved, "SUBJECT_DIGEST_MATCHES_CLAIM")
+    }
+}
+\end{lstlisting}
+
+Có ba trường hợp khác nhau cần phân biệt: lỗi đọc hoặc kiểm tra toàn vẹn subject, không tìm được digest khai báo và digest không khớp. Hai trường hợp đầu không cung cấp căn cứ để xác định digest thực tế khác với digest khai báo. Chỉ khi cả hai giá trị đã được xác định mới có thể kết luận về sự phù hợp của chúng. Những selector bắt buộc không tìm được subject, tình trạng provenance và SBOM được đánh giá theo các điều kiện của từng quy tắc. Việc digest khớp không đồng nghĩa với việc nguồn phát hành provenance đã được xác thực.
+
+\subsection{Tổng hợp kết quả và lập báo cáo}
+
+Khi tổng hợp các quy tắc, RABIV sử dụng thứ tự ưu tiên \texttt{VIOLATION}, \texttt{ERROR}, \texttt{INCONCLUSIVE} và \texttt{NO\_VIOLATION\_OBSERVED} theo mức giảm dần. Cơ chế kết hợp trạng thái bảo toàn vi phạm đã phát hiện ngay cả khi một quy tắc khác chưa có đủ bằng chứng. Kết quả không phát hiện vi phạm chỉ có ý nghĩa đối với dữ liệu và phạm vi được quan sát.
+
+Hàm \texttt{NewJobReport} giữ nguyên assessment do Verifier tạo và bổ sung metadata job, digest cấu hình cùng những mã lỗi vận hành. Trạng thái của báo cáo job còn được điều chỉnh bởi hàm \texttt{operationalStatus}, xét trường hợp không xác định được runner, job chưa kết thúc hoặc các giai đoạn xử lý thất bại.
+
+% Nguon: internal/app/monitor/report.go
+\begin{lstlisting}[caption={Tổng hợp trạng thái đánh giá với lỗi vận hành.},label={lst:ht-status},breaklines=true,breakatwhitespace=false]
+func operationalStatus(status verify.Status, codes []string) (verify.Status, error) {
+    for _, code := range codes {
+        switch code {
+        case "RUNNER_BINDING_RESOLVED":
+        case "UNRESOLVED_RUNNER", "JOB_NOT_TERMINAL":
+            if status == verify.NoViolationObserved {
+                status = verify.Inconclusive
+            }
+        case "FETCH_FAILED", "WORKER_FAILED", "FINALIZER_FAILED", "RUNTIME_FAILED", "RESOURCE_EXHAUSTED", "DISCOVERY_FAILED":
+            if status != verify.Violation {
+                status = verify.AssessmentError
+            }
+        default:
+            return status, ErrRequest
+        }
+    }
+    return status, nil
+}
+\end{lstlisting}
+
+Một vi phạm đã xác định không bị thay thế bằng trạng thái lỗi vận hành. Ngược lại, nếu việc tiếp nhận hoặc xử lý dữ liệu thất bại thì báo cáo không thể chỉ dựa vào các quy tắc đã xử lý thành công để xác nhận kết quả bình thường.
+
+\begin{table}[H]
+\centering
+\caption{Các bản ghi đầu ra phục vụ người vận hành.}
+\label{tab:ht-reports}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{4.3cm}X@{}}
+\toprule
+\textbf{Loại bản ghi} & \textbf{Nội dung} \\
+\midrule
+\texttt{assessment/v1} & Ngữ cảnh build, chính sách, kết quả quy tắc, phát hiện và giới hạn đánh giá. \\
+\texttt{job-report/v1} & Metadata job, assessment, trạng thái tổng hợp và mã lỗi vận hành. \\
+\texttt{session-report/v1} & Ngữ cảnh phiên, thống kê checkpoint, danh sách job và tham chiếu đến báo cáo của chúng. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Controller đọc báo cáo đã được công bố, kiểm tra lại session, config digest, policy digest và định danh build trước khi cập nhật kết quả của job. Khi kết thúc phiên, Controller ghi session report chứa các tham chiếu báo cáo, thống kê checkpoint và tình trạng của các thao tác. Người vận hành có thể sử dụng tham chiếu được thông báo trong journal để truy xuất báo cáo đã lưu bằng quyền Operator.
+
+Mã thoát của monitor phản ánh tình trạng hoàn tất phiên về mặt vận hành chứ không phải phán quyết cho phép phát hành artifact. Một phiên hoàn tất có thể chứa các job vi phạm chính sách; quyết định phát hành nằm ngoài phạm vi hiện thực được trình bày ở chương này.
 
 \section{Các cơ chế bảo vệ}
-\label{sec:hienthuc-baove}
+\label{sec:ht-protection}
 
 \subsection{Kiểm soát đặc quyền và cô lập tiến trình}
-\label{subsec:hienthuc-dacquyen}
+
+Các vai trò Controller, Fetch, Collector, Worker, Finalizer và Verifier sử dụng những tài khoản hệ thống riêng. Operator được cấp quyền đọc báo cáo theo deployment profile. Capture cần đặc quyền để truy cập nguồn dữ liệu runtime, trong khi các vai trò xử lý artifact và đánh giá không được cấp quyền điều khiển Docker. Launcher tiếp nhận yêu cầu qua socket có quyền truy cập giới hạn và chỉ khởi chạy những executable đã được cấu hình với quyền của vai trò tương ứng.
+
+Worker trực tiếp xử lý dữ liệu không đáng tin cậy từ archive và công cụ phân tích tĩnh. Vì vậy, mỗi lần gọi Worker, Launcher khởi tạo systemd unit tạm thời bằng \texttt{systemd-run}. Các thuộc tính của unit giới hạn quyền của tiến trình và cách nó tiếp cận tài nguyên của host.
+
+\begin{table}[H]
+\centering
+\caption{Một số thuộc tính systemd trong profile của Worker.}
+\label{tab:ht-worker}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{6.6cm}X@{}}
+\toprule
+\textbf{Thuộc tính} & \textbf{Mục đích} \\
+\midrule
+\texttt{NoNewPrivileges=yes} & Không cho tiến trình có thêm đặc quyền qua thực thi chương trình. \\
+\texttt{CapabilityBoundingSet=} \newline \texttt{AmbientCapabilities=} & Loại bỏ Linux capabilities được cấp cho Worker. \\
+\texttt{PrivateNetwork=yes} \newline \path{RestrictAddressFamilies=AF_UNIX} \newline \texttt{IPAddressDeny=any} & Tách network namespace và hạn chế kết nối IP. \\
+\texttt{ProtectSystem=strict} \newline \texttt{ProtectHome=yes} & Hạn chế sửa đổi hệ thống tệp và truy cập thư mục người dùng. \\
+\texttt{ReadOnlyPaths} \newline \texttt{ReadWritePaths} & Đặt archive ở chế độ chỉ đọc và giới hạn các đường dẫn được ghi. \\
+\texttt{MemoryMax}, \texttt{TasksMax}\newline \texttt{RuntimeMaxSec} & Giới hạn bộ nhớ, số task và thời gian tồn tại của unit. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Worker còn sử dụng một filesystem riêng che nội dung \texttt{/run} của host để hạn chế tiếp cận các Unix socket dịch vụ. Trước khi xử lý dữ liệu, Worker tự kiểm tra UID, GID, nhóm bổ sung, capabilities và trạng thái \texttt{NoNewPrivs}. Hàm \texttt{checkSandbox} tiếp tục kiểm tra network namespace, quyền của workspace, trạng thái mount và khả năng tiếp cận các vùng dữ liệu được bảo vệ.
+
+% Nguon: internal/adapters/worker/isolation_linux.go
+\begin{lstlisting}[caption={Kiểm tra các điều kiện cô lập của Worker.},label={lst:ht-isolation},breaklines=true,breakatwhitespace=false]
+func (c Config) checkSandbox() error {
+    ns, e := netNS()
+    if e != nil || ns == c.HostNetNS {
+        return ErrIsolation
+    }
+    i, e := os.Stat(c.Workspace)
+    if e != nil || !i.IsDir() || i.Mode().Perm() != 0700 || int(i.Sys().(*syscall.Stat_t).Uid) != c.UID {
+        return ErrIsolation
+    }
+    if err := c.checkMounts(); err != nil {
+        return err
+    }
+    for _, p := range append([]string{c.DecisionRoot}, c.CredentialPaths...) {
+        f, e := os.OpenFile(p, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+        if e == nil {
+            _ = f.Close()
+            return ErrIsolation
+        }
+    }
+
+    return nil
+}
+\end{lstlisting}
+
+Nếu một trong các điều kiện không đạt, Worker trả về lỗi cô lập và không tiếp tục phân tích archive. Các kiểm tra này bổ sung cho cơ chế giới hạn của systemd; hiệu lực của toàn bộ profile trên môi trường triển khai vẫn cần được xác nhận qua kiểm thử, không thể suy ra chỉ từ việc khai báo unit.
+
+Thông tin xác thực GitLab được thiết lập bằng \texttt{rabiv auth configure}. Token được nhập qua terminal thay vì truyền dưới dạng tham số dòng lệnh hoặc lưu trong tệp cấu hình phiên. Credential được mã hóa bằng \texttt{systemd-creds} và cung cấp cho Fetch khi thực hiện thao tác cần truy cập GitLab, thông qua \texttt{LoadCredentialEncrypted}. Worker, Collector và Verifier không nhận token trong yêu cầu xử lý. Việc phân tách quá trình tải archive khỏi quá trình phân tích vì thế còn giúp giảm nguy cơ để lộ thông tin xác thực khi xử lý dữ liệu không đáng tin.
 
 \subsection{Bảo vệ dữ liệu và bằng chứng}
-\label{subsec:hienthuc-baove-dulieu}
+
+Các kênh trao đổi giữa vai trò được hiện thực trên hệ thống tệp cục bộ trong \texttt{internal/adapters/storage}. Bên ghi tạo đối tượng tạm trong thư mục \texttt{staging} có quyền 0700. Bên đọc chỉ được truy cập đối tượng đã được công bố trong \texttt{committed}, với quyền thư mục 2750, quyền tệp 0440 và nhóm đọc được xác định theo kênh.
+
+Hàm \texttt{Store.Put} tính SHA-256 trong quá trình ghi byte vào tệp tạm có tên riêng. Sau khi kiểm tra giới hạn kích thước, đặt group, quyền đọc và đồng bộ tệp, adapter công bố đối tượng bằng cách tạo hardlink sang tên đích. Đoạn mã sau thể hiện phần công bố sau khi tệp tạm đã được ghi thành công.
+
+% Nguon: internal/adapters/storage/input/filesystem_linux.go
+\begin{lstlisting}[caption={Công bố đối tượng không ghi đè (trích hàm \texttt{Store.Put}).},label={lst:ht-commit},breaklines=true,breakatwhitespace=false]
+ref := artifact.ObjectReference{ID: id, Digest: digest}
+err = s.root.Link("staging/"+tmp, "committed/"+name)
+if errors.Is(err, os.ErrExist) {
+    if err := s.verifyRetry(ctx, name, n, ref.Digest); err != nil {
+        return zero, err
+    }
+} else if err != nil {
+    return zero, err
+}
+if err = s.syncDir(s.committed); err == nil {
+    err = s.staging.Remove(tmp)
+}
+if err == nil {
+    err = s.syncDir(s.staging)
+}
+if err != nil {
+    return zero, fmt.Errorf("%w: synchronization or private cleanup failed", ErrCommitUncertain)
+}
+return ref, nil
+\end{lstlisting}
+
+Thao tác tạo hardlink không ghi đè tên đích đã tồn tại. Khi gặp một ID đã công bố, hệ thống chỉ chấp nhận lần ghi lại nếu kích thước và digest của đối tượng hiện có khớp với dữ liệu dự kiến. Sau khi tạo tên đích, adapter đồng bộ thư mục committed, xóa tên tạm và đồng bộ staging trước khi trả về tham chiếu. Nếu các thao tác đồng bộ hoặc dọn dẹp thất bại, adapter trả lỗi \texttt{ErrCommitUncertain}, không giả định rằng đối tượng đã được ghi thành công hay đã được hoàn tác.
+
+Khi đọc, adapter kiểm tra metadata tệp, giới hạn kích thước và digest từ tham chiếu trước khi chuyển nội dung sang lớp nghiệp vụ. Nhờ sự kết hợp giữa quyền truy cập và kiểm tra nội dung, một vai trò không cần đọc tùy ý các tệp do vai trò khác tạo ra. Tuy nhiên, cơ chế công bố không phải là cơ chế lưu trữ bất biến đối với chủ thể có quyền ghi hoặc người quản trị host đã bị xâm phạm, và digest không thay thế chữ ký số.
 
 \subsection{Kiểm tra đầu vào và giới hạn tài nguyên}
-\label{subsec:hienthuc-kiemtra-dauvao}
+\label{sec:ht-input}
 
-\section{Cấu hình và tích hợp hệ thống}
-\label{sec:cauhinh-tichhop}
+Dữ liệu JSON đi vào hệ thống được kiểm tra qua package \texttt{internal/platform/jsoninput}. Các kiểm tra chung gồm tính hợp lệ UTF-8, khóa trùng, dữ liệu thừa và biểu diễn Unicode không hợp lệ. Đối với hợp đồng nội bộ, hệ thống còn thực hiện kiểm tra trường ngoài cấu trúc được hỗ trợ và các ràng buộc miền dữ liệu như định dạng digest, định danh và thứ tự mốc thời gian. Adapter nguồn bên ngoài chỉ chuyển những trường cần thiết sang kiểu dữ liệu nội bộ, không áp đặt toàn bộ lược đồ RABIV lên dữ liệu của công cụ tích hợp.
+
+Với archive ZIP, Worker kiểm tra tên và kiểu của mọi entry, kể cả các entry không được chọn. Hàm \texttt{indexMembers} xây dựng chỉ mục dùng để chọn subject đồng thời kiểm tra các giới hạn đã thiết lập cho bộ đọc archive.
+
+% Nguon: internal/adapters/archive/zip.go
+\begin{lstlisting}[caption={Lập chỉ mục và kiểm tra giới hạn của các ZIP entry.},label={lst:ht-archive},breaklines=true,breakatwhitespace=false]
+func indexMembers(ctx context.Context, files []*zip.File, l Limits, archiveSize int) (map[string]*zip.File, error) {
+    seen := map[string]*zip.File{}
+    var total uint64
+    for _, f := range files {
+        if ctx.Err() != nil {
+            return nil, ctx.Err()
+        }
+        if seen[f.Name] != nil || !validMember(f) {
+            return nil, ErrArchive
+        }
+        seen[f.Name] = f
+        if f.UncompressedSize64 > uint64(l.Entry) || f.UncompressedSize64 > uint64(l.Expanded)-total {
+            return nil, ErrArchive
+        }
+        total += f.UncompressedSize64
+        compressed := f.CompressedSize64
+        if compressed == 0 {
+            compressed = 1
+        }
+        if compressed > uint64(archiveSize) || f.UncompressedSize64 > compressed*l.Ratio {
+            return nil, ErrArchive
+        }
+    }
+
+    return seen, nil
+}
+\end{lstlisting}
+
+Hàm \texttt{validMember} từ chối đường dẫn không hợp lệ, symlink, kiểu tệp đặc biệt, entry mã hóa và phương thức nén không được hỗ trợ. Kiểm tra kích thước khai báo và tỷ lệ nén được thực hiện trước khi đọc nội dung; khi đọc entry thực tế, hệ thống tiếp tục giới hạn số byte và đối chiếu với kích thước khai báo. Như vậy, việc giới hạn đầu vào không chỉ phụ thuộc vào metadata của archive.
+
+\begin{table}[H]
+\centering
+\caption{Một số giới hạn trong cấu hình mẫu và hiện thực mặc định.}
+\label{tab:ht-limits}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{5.8cm}p{2.8cm}X@{}}
+\toprule
+\textbf{Đối tượng} & \textbf{Giá trị} & \textbf{Phạm vi} \\
+\midrule
+Archive / một entry & 32 / 16 MiB & Bộ đọc ZIP \\
+Tổng kích thước khai báo & 48 MiB & Bộ đọc ZIP \\
+Số entry / tỷ lệ nén & 1024 / 100 & Bộ đọc ZIP \\
+Tệp cấu hình hoặc policy & 1 MiB & Kiểm tra đầu vào \\
+Báo cáo job & 2 MiB & Lưu trữ báo cáo \\
+Dữ liệu capture & 64 MiB & Cấu hình mẫu \\
+Bộ nhớ Worker & 2 GiB & Deployment mẫu \\
+Thời gian Worker & 180 giây & Deployment mẫu \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các giới hạn trong Bảng~\ref{tab:ht-limits} thuộc các tầng xử lý khác nhau. Giới hạn ở cấp đối tượng kiểm soát dữ liệu được đọc và ghi, còn giới hạn systemd kiểm soát bộ nhớ, số task và thời gian tồn tại của tiến trình. Controller và Launcher còn kiểm soát số job, số thao tác, dung lượng lưu trữ logic và ngân sách thời gian của phiên. Khi quá trình xử lý bị gián đoạn hoặc vượt giới hạn, tình trạng này được phản ánh trong bằng chứng hoặc mã lỗi của phiên để bộ đánh giá không nhầm thiếu dữ liệu với không có vi phạm.
