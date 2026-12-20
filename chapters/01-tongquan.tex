@@ -28,20 +28,21 @@ Các cơ chế bảo đảm chuỗi cung ứng hiện nay phần lớn mới t�
 \subsection{Mục tiêu tổng quát}
 \label{subsec:muc-tieu-tong-quat}
 
-Mục tiêu tổng quát của đề tài là nghiên cứu và xây dựng hệ thống xác minh tính toàn vẹn quá trình build dựa trên giám sát hành vi runtime trong CI/CD pipeline.
+Mục tiêu tổng quát của đề tài là nghiên cứu và xây dựng hệ thống \textbf{RABIV} (\textit{Runtime-Aware Build Integrity Verification}) nhằm xác minh tính toàn vẹn của quá trình build dựa trên giám sát hành vi runtime trong CI/CD pipeline.
 
-Hệ thống hướng tới việc kết hợp các chuẩn chứng thực tĩnh sẵn có như SBOM và SLSA provenance với bằng chứng hành vi động thu thập ở tầng nhân hệ điều hành trên build runner. Thông qua cơ chế liên kết dữ liệu đa tầng và đối chiếu tự động với bộ chính sách an ninh (Build Security Policy), hệ thống hỗ trợ phát hiện các hành vi xâm nhập hoặc can thiệp trái phép phát sinh trong quá trình biên dịch, đồng thời cung cấp căn cứ kiểm soát tính tuân thủ trước khi artifact được phát hành.
+Hệ thống hướng tới việc kết hợp các chuẩn chứng thực tĩnh sẵn có như SBOM và SLSA provenance \cite{slsa2023} với bằng chứng hành vi động thu thập ở tầng nhân hệ điều hành trên build runner. Thông qua cơ chế liên kết dữ liệu đa tầng và đối chiếu tự động với bộ chính sách an ninh (Build Security Policy), RABIV hỗ trợ phát hiện các hành vi xâm nhập hoặc can thiệp trái phép phát sinh trong quá trình biên dịch, đồng thời cung cấp căn cứ kiểm soát tính tuân thủ trước khi artifact được phát hành.
+
 
 \subsection{Mục tiêu đồ án chuyên ngành}
-\label{subsec:muc-tieu-cu-the-dacn}
+\label{subsec:muc-tieu-dacn}
 
-Để từng bước hiện thực hóa mục tiêu tổng quát, trong phạm vi Đồ án Chuyên ngành (Giai đoạn~1), đề tài đặt ra bốn mục tiêu cụ thể sau:
+Để từng bước hiện thực hóa mục tiêu tổng quát, trong phạm vi Đồ án Chuyên ngành (Giai đoạn 1), đề tài đặt ra bốn mục tiêu cụ thể sau:
 
 \begin{enumerate}
     \item \textbf{Nghiên cứu cơ sở lý thuyết và công nghệ nền tảng:} Hệ thống hóa kiến thức về quy trình CI/CD, an ninh chuỗi cung ứng phần mềm, cơ chế hệ điều hành và container, các khung chuẩn bảo mật như NIST SSDF và SLSA, các phương pháp xác minh tĩnh và giám sát động, cùng các công nghệ phục vụ xây dựng hệ thống.
     \item \textbf{Khảo sát giải pháp liên quan và phân tích hệ thống:} Đánh giá các giải pháp bảo vệ quá trình build hiện có để xác định khoảng trống nghiên cứu; phân tích bài toán, xây dựng mô hình mối đe dọa đối với môi trường thực thi CI/CD runner cũng như hệ thống kiểm chứng, và xác định các yêu cầu hệ thống.
-    \item \textbf{Thiết kế kiến trúc hệ thống và mô hình dữ liệu:} Đề xuất kiến trúc tổng thể, mô hình dữ liệu Runtime Build Evidence, cơ chế liên kết giữa siêu dữ liệu tĩnh với sự kiện runtime, cấu trúc bộ chính sách Build Security Policy và các cơ chế bảo vệ hệ thống kiểm chứng.
-    \item \textbf{Xây dựng và kiểm thử prototype ban đầu:} Hiện thực mô hình thử nghiệm trên môi trường CI/CD nhằm chứng minh tính khả thi của việc thu thập hành vi runtime trong quá trình build, liên kết với ngữ cảnh build cùng artifact, và đánh giá tuân thủ theo chính sách để phát hiện hành vi bất thường hoặc vi phạm.
+    \item \textbf{Thiết kế kiến trúc hệ thống và mô hình dữ liệu:} Đề xuất kiến trúc tổng thể của hệ thống RABIV, mô hình dữ liệu Runtime Build Evidence, cơ chế liên kết giữa siêu dữ liệu tĩnh với sự kiện runtime, cấu trúc bộ chính sách Build Security Policy và các cơ chế bảo vệ hệ thống kiểm chứng.
+    \item \textbf{Xây dựng và kiểm thử prototype ban đầu:} Hiện thực mô hình thử nghiệm (prototype) của RABIV trên môi trường CI/CD nhằm chứng minh tính khả thi của việc thu thập hành vi runtime trong quá trình build, liên kết với ngữ cảnh build cùng artifact, và đánh giá tuân thủ theo chính sách để phát hiện các hành vi trái phép hoặc vi phạm chính sách.
 \end{enumerate}
 
 \section{Đối tượng và phạm vi nghiên cứu}
@@ -53,9 +54,9 @@ Hệ thống hướng tới việc kết hợp các chuẩn chứng thực tĩnh
 Đề tài tập trung nghiên cứu ba nhóm đối tượng cốt lõi liên quan trực tiếp đến tính toàn vẹn của quá trình build trong CI/CD pipeline:
 
 \begin{enumerate}
-    \item \textbf{Môi trường thực thi build trong CI/CD:} vòng đời vận hành, đặc tính ngắn hạn và cơ chế cô lập của các build runner dựa trên container trên nền tảng Linux.
-    \item \textbf{Hành vi runtime ở tầng hệ điều hành:} các hoạt động phát sinh trong quá trình biên dịch và đóng gói ở tầng nhân Linux, bao gồm vòng đời tiến trình, thao tác trên hệ thống tệp và kết nối mạng ra ngoài.
-    \item \textbf{Siêu dữ liệu build và chứng thực tĩnh của artifact:} thông tin ngữ cảnh build từ nền tảng CI/CD, danh mục thành phần phần mềm (SBOM) và thông tin nguồn gốc (provenance) gắn với sản phẩm đầu ra.
+    \item \textbf{Môi trường thực thi build trong CI/CD:} Vòng đời vận hành, đặc tính ngắn hạn và cơ chế cô lập của các build runner dựa trên container trên nền tảng Linux.
+    \item \textbf{Hành vi runtime ở tầng hệ điều hành:} Các hoạt động phát sinh trong quá trình biên dịch và đóng gói ở tầng nhân Linux, bao gồm vòng đời tiến trình, thao tác trên hệ thống tệp và kết nối mạng ra ngoài.
+    \item \textbf{Siêu dữ liệu build và chứng thực tĩnh của artifact:} Thông tin ngữ cảnh build từ nền tảng CI/CD, danh mục thành phần phần mềm (SBOM) và thông tin nguồn gốc bản dựng (build provenance) gắn với sản phẩm đầu ra.
 \end{enumerate}
 
 \subsection{Phạm vi nghiên cứu}
@@ -64,7 +65,7 @@ Hệ thống hướng tới việc kết hợp các chuẩn chứng thực tĩnh
 Nhằm bảo đảm tính tập trung và khả thi trong khuôn khổ Đồ án Chuyên ngành, phạm vi nghiên cứu của đề tài được giới hạn như sau:
 
 \begin{itemize}
-    \item \textbf{Phạm vi vấn đề tập trung giải quyết:} Đề tài tập trung vào bài toán thu thập và liên kết ngữ cảnh giữa sự kiện hành vi runtime ở tầng hệ điều hành với siêu dữ liệu build và bằng chứng tĩnh của artifact; mô hình hóa bằng chứng hành vi runtime; và xây dựng cơ chế đánh giá tuân thủ theo chính sách bảo mật nhằm phát hiện hành vi bất thường hoặc vi phạm trong quá trình build.
+    \item \textbf{Phạm vi vấn đề tập trung giải quyết:} Đề tài tập trung giải quyết bài toán thu thập và liên kết ngữ cảnh giữa sự kiện hành vi runtime ở tầng hệ điều hành với siêu dữ liệu build và bằng chứng tĩnh của artifact. Trên cơ sở đó, hệ thống mô hình hóa bằng chứng thực thi kèm các giới hạn quan sát cùng trạng thái bất định, đồng thời xây dựng cơ chế đối chiếu tuân thủ theo chính sách bảo mật (Build Security Policy) cho từng lượt build.
     \item \textbf{Môi trường nghiên cứu:} Đề tài khảo sát và thử nghiệm trên môi trường CI/CD sử dụng build runner chạy container đơn lẻ trên nền tảng Linux. Việc mở rộng sang các nền tảng CI/CD khác hoặc hạ tầng build phân tán quy mô lớn (như cụm runner trên Kubernetes) nằm ngoài phạm vi giai đoạn này.
     \item \textbf{Các nội dung nằm ngoài phạm vi:} Đề tài không xây dựng lại cơ chế giám sát tầng nhân hay các công cụ tạo SBOM và ký số sẵn có, mà kế thừa các chuẩn và nền tảng mã nguồn mở hiện hành để tập trung vào bài toán liên kết bằng chứng và kiểm chứng tuân thủ. Bên cạnh đó, việc tích hợp xác thực mật mã đầy đủ và triển khai cơ chế tự động chặn phát hành ở mức vận hành thực tế (Dynamic Release Gate) được định hướng cho giai đoạn luận văn tốt nghiệp.
 \end{itemize}

@@ -15,31 +15,57 @@
 \addcontentsline{toc}{chapter}{Danh mục từ viết tắt}
 \thispagestyle{trangdau}
 
-\begin{center}
-\begin{tabular}{@{}p{3cm}>{\raggedright\arraybackslash}p{10.2cm}@{}}
+\begin{longtable}{@{}p{3cm}>{\raggedright\arraybackslash}p{10.2cm}@{}}
   \toprule
   \textbf{Từ viết tắt} & \textbf{Diễn giải} \\
   \midrule
-  CI/CD     & \en{Continuous Integration / Continuous Delivery} -- Tích hợp và chuyển giao liên tục \\
-  DNS       & \en{Domain Name System} -- Hệ thống phân giải tên miền \\
-  eBPF      & \en{extended Berkeley Packet Filter} -- Cơ chế mở rộng của nhân Linux cho phép chạy chương trình an toàn trong kernel \\
-  HTTP      & \en{Hypertext Transfer Protocol} -- Giao thức truyền siêu văn bản \\
-  kprobe    & \en{Kernel probe} -- Cơ chế gắn điểm theo dõi động vào hàm nhân Linux (dùng với eBPF) \\
-  Kubernetes& Nền tảng điều phối container (viết tắt khác: K8s) \\
-  LSM       & \en{Linux Security Module} -- Mô-đun bảo mật của nhân Linux \\
-  NIST      & \en{National Institute of Standards and Technology} -- Viện Tiêu chuẩn và Công nghệ Quốc gia Hoa Kỳ \\
-  OCI       & \en{Open Container Initiative} -- Chuẩn đóng gói và phân phối container \\
-  PID       & \en{Process Identifier} -- Mã định danh tiến trình \\
-  PoC       & \en{Proof of Concept} -- Bản thử nghiệm chứng minh tính khả thi \\
-  SBOM      & \en{Software Bill of Materials} -- Danh mục thành phần phần mềm \\
-  SHA       & \en{Secure Hash Algorithm} -- Thuật toán băm an toàn \\
-  SLSA      & \en{Supply-chain Levels for Software Artifacts} -- Khung chuẩn mức độ bảo đảm chuỗi cung ứng phần mềm \\
-  SSDF      & \en{Secure Software Development Framework} -- Khung phát triển phần mềm an toàn (NIST SP 800-218) \\
-  Tetragon  & Công cụ giám sát và thực thi bảo mật runtime dựa trên eBPF (Cilium Tetragon) \\
-  tracepoint& \en{Trace point} -- Điểm theo dõi có sẵn trong nhân Linux (dùng với eBPF) \\
+  \endfirsthead
+  \toprule
+  \textbf{Từ viết tắt} & \textbf{Diễn giải} \\
+  \midrule
+  \endhead
+  \midrule
+  \multicolumn{2}{r}{\textit{Còn tiếp}} \\
+  \endfoot
   \bottomrule
-\end{tabular}
-\end{center}
+  \endlastfoot
+  API       & \en{Application Programming Interface} -- Giao diện lập trình ứng dụng \\
+  CI/CD     & \en{Continuous Integration / Continuous Delivery} -- Tích hợp và chuyển giao liên tục \\
+  CLI       & \en{Command-Line Interface} -- Giao diện dòng lệnh \\
+  CNCF      & \en{Cloud Native Computing Foundation} -- Tổ chức phần mềm điện toán đám mây \\
+  CVE       & \en{Common Vulnerabilities and Exposures} -- Định danh lỗ hổng bảo mật phổ biến \\
+  DNS       & \en{Domain Name System} -- Hệ thống phân giải tên miền \\
+  eBPF      & \en{Extended Berkeley Packet Filter} -- Cơ chế mở rộng của nhân Linux cho phép chạy chương trình an toàn trong kernel \\
+  EDR       & \en{Endpoint Detection and Response} -- Hệ thống phát hiện và phản ứng sự cố trên thiết bị đầu cuối \\
+  FR        & \en{Functional Requirement} -- Yêu cầu chức năng \\
+  GID       & \en{Group Identifier} -- Mã định danh nhóm người dùng trong hệ điều hành \\
+  HTTP      & \en{Hypertext Transfer Protocol} -- Giao thức truyền siêu văn bản \\
+  IDS       & \en{Intrusion Detection System} -- Hệ thống phát hiện xâm nhập \\
+  IP        & \en{Internet Protocol} -- Giao thức Internet \\
+  JIT       & \en{Just-In-Time} -- Cơ chế biên dịch tức thời tại thời điểm thực thi \\
+  JSON      & \en{JavaScript Object Notation} -- Định dạng trao đổi dữ liệu có cấu trúc dạng văn bản \\
+  kprobe    & \en{Kernel Probe} -- Cơ chế gắn điểm theo dõi động vào hàm nhân Linux (dùng với eBPF) \\
+  KVM       & \en{Kernel-based Virtual Machine} -- Công nghệ ảo hóa tích hợp trong nhân Linux \\
+  LSM       & \en{Linux Security Module} -- Mô-đun bảo mật của nhân Linux \\
+  NFR       & \en{Non-Functional Requirement} -- Yêu cầu phi chức năng \\
+  NIST      & \en{National Institute of Standards and Technology} -- Viện Tiêu chuẩn và Công nghệ Quốc gia Hoa Kỳ \\
+  OCI       & \en{Open Container Initiative} -- Chuẩn mở về đóng gói và vận hành container \\
+  OWASP     & \en{Open Worldwide Application Security Project} -- Tổ chức phi lợi nhuận về an toàn ứng dụng phần mềm \\
+  PID       & \en{Process Identifier} -- Mã định danh tiến trình \\
+  PPID      & \en{Parent Process Identifier} -- Mã định danh tiến trình cha \\
+  RABIV     & \en{Runtime-Aware Build Integrity Verification} \\
+  SBOM      & \en{Software Bill of Materials} -- Danh mục thành phần phần mềm \\
+  SHA-256   & \en{Secure Hash Algorithm 256-bit} -- Thuật toán băm mật mã an toàn 256-bit \\
+  SLSA      & \en{Supply-chain Levels for Software Artifacts} -- Khung chuẩn mức độ bảo đảm chuỗi cung ứng phần mềm \\
+  SPDX      & \en{Software Package Data Exchange} -- Chuẩn mở biểu diễn thông tin SBOM và giấy phép phần mềm \\
+  SSDF      & \en{Secure Software Development Framework} -- Khung phát triển phần mềm an toàn (NIST SP 800-218) \\
+  TCP       & \en{Transmission Control Protocol} -- Giao thức điều khiển truyền vận \\
+  UID       & \en{User Identifier} -- Mã định danh người dùng trong hệ điều hành \\
+  UTF-8     & \en{8-bit Unicode Transformation Format} -- Chuẩn mã hóa ký tự Unicode 8-bit \\
+  YAML      & \en{YAML Ain't Markup Language} -- Định dạng văn bản có cấu trúc dùng cho tệp cấu hình \\
+\end{longtable}
+
+
 
 % ---------------------------------------------------------------
 %  Danh mục hình vẽ & bảng biểu

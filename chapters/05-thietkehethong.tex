@@ -483,7 +483,11 @@ Việc sử dụng kết quả nhị phân đạt hoặc không đạt sẽ làm
 
 Kết quả của một job được tổng hợp từ trạng thái của các quy tắc áp dụng được và các vấn đề về bằng chứng. Để không che khuất phát hiện đã xác định khi một phần dữ liệu khác bị thiếu, hệ thống sử dụng thứ tự ưu tiên:
 \begin{equation*}
+<<<<<<< HEAD
  \text{VIOLATION}\succ\text{ERROR}\succ\text{INCONCLUSIVE}\succ\text{NO VIOLATION OBSERVED}.
+=======
+  \text{VIOLATION} > \text{ERROR} > \text{INCONCLUSIVE} > \text{NO VIOLATION OBSERVED}.
+>>>>>>> 667d603 (refactor chap1-3 and add AI declaration)
 \end{equation*}
 Trạng thái có mức ưu tiên cao nhất trở thành kết quả tổng hợp, trong khi các kết quả thành phần, lỗi và thông tin bất định vẫn được giữ lại. Nếu không có quy tắc nào áp dụng được, hệ thống không kết luận rằng build không vi phạm. Việc tổng hợp còn phân biệt kết quả runtime và tĩnh để người vận hành biết phát hiện xuất phát từ nguồn dữ liệu nào.
 
