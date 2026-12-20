@@ -8,26 +8,65 @@
 
 \section{Kết quả đạt được}
 
-Đề tài tiếp cận bài toán xác minh tính toàn vẹn quá trình build bằng cách bổ sung dữ liệu hành vi runtime vào các phương pháp xác minh artifact. Trên cơ sở phân tích đặc điểm của môi trường CI/CD và mô hình mối đe dọa, nhóm đã đề xuất kiến trúc hệ thống RABIV cùng các yêu cầu về thu thập, liên kết, đánh giá và bảo vệ bằng chứng.
+Căn cứ vào nhiệm vụ được xác định trong giai đoạn đồ án chuyên ngành, nhóm đã đạt được các kết quả sau:
 
-Đóng góp chính về thiết kế là mô hình Runtime Build Evidence và cơ chế liên kết dữ liệu theo ngữ cảnh build. Mô hình phân biệt định danh job với phạm vi thực thi của container, đồng thời biểu diễn những giới hạn quan sát và trường hợp chưa thể quy kết sự kiện. Kết hợp với Build Security Policy, hệ thống có thể đánh giá hành vi runtime và dữ liệu artifact theo các quy tắc đã xác định mà không đánh đồng việc thiếu bằng chứng với sự an toàn của quá trình build.
+\textbf{Nghiên cứu cơ sở lý thuyết.} Nhóm đã tìm hiểu các khung chuẩn bảo mật chuỗi cung ứng phần mềm, trong đó tập trung vào NIST SSDF và SLSA, cùng các phương pháp mô tả thành phần, xác minh nguồn gốc và giám sát hành vi runtime. Kết quả nghiên cứu là cơ sở để xác định vai trò của SBOM, provenance và dữ liệu runtime trong việc kiểm chứng quá trình build, cũng như lựa chọn công nghệ eBPF để thu thập sự kiện từ môi trường thực thi.
 
-Hệ thống được hiện thực trên Linux với GitLab Runner, Docker, Tetragon và Syft. Các thành phần thu thập, xử lý và đánh giá được phân tách về quyền hạn, phối hợp trong một phiên giám sát và cung cấp báo cáo theo từng job. Kết quả kiểm thử ban đầu cho thấy hệ thống có thể xử lý build thông thường, phát hiện vi phạm chính sách, nhận diện sai lệch digest của artifact và phát cảnh báo sớm trong các kịch bản có kiểm soát. Qua đó, nhóm đã kiểm chứng tính khả thi của hướng tiếp cận ở chế độ quan sát, làm cơ sở phát triển cơ chế quyết định phát hành trong luận văn tốt nghiệp.
+\textbf{Khảo sát và đánh giá giải pháp.} Qua khảo sát các giải pháp liên quan và đối chiếu chứng thực tĩnh với giám sát động, nhóm xác định các loại bằng chứng mà mỗi phương pháp cung cấp và giới hạn khi sử dụng riêng lẻ. Mô hình mối đe dọa đối với CI/CD runner được xây dựng trên cơ sở phân tích tài sản cần bảo vệ, tác nhân đe dọa, bề mặt tấn công và ranh giới tin cậy. Từ đó, nhóm xác định các yêu cầu đối với hệ thống kiểm chứng.
 
-\section{Hạn chế}
+\textbf{Thiết kế hệ thống và đề xuất mô hình.} Nhóm đã xây dựng kiến trúc RABIV, đề xuất mô hình Runtime Build Evidence và cơ chế liên kết dữ liệu CI/CD, sự kiện runtime với artifact theo ngữ cảnh build. Build Security Policy được thiết kế với các quy tắc allowlist/denylist đối với hành vi thực thi và các điều kiện kiểm tra dữ liệu artifact. Kiến trúc cũng xác định cách phân tách đặc quyền giữa các thành phần thu thập, xử lý và đánh giá bằng chứng.
 
-Phạm vi giám sát phụ thuộc vào các hành vi được nguồn telemetry hỗ trợ và chính sách do người quản trị xác định. Vì dữ liệu quan sát có thể không đầy đủ, kết quả không phát hiện vi phạm không đồng nghĩa với việc build an toàn. Liên kết giữa runtime evidence và artifact hiện chủ yếu dựa trên ngữ cảnh build chung, chưa chứng minh quan hệ nhân quả giữa thao tác của tiến trình và nội dung cuối cùng của artifact.
+\textbf{Xây dựng prototype ban đầu.} RABIV đã được hiện thực và tích hợp với GitLab Runner, Docker, Tetragon và Syft trên Linux. Hệ thống có khả năng giám sát quá trình build, tạo bằng chứng, đánh giá chính sách, phát cảnh báo sớm và cung cấp báo cáo theo từng job. Bộ kiểm thử tự động có độ bao phủ 74,00\% trên các package cốt lõi được chọn. Kết quả kiểm thử end-to-end tại Chương 7 cho thấy hệ thống đưa ra kết quả phù hợp với ba kịch bản: build bình thường, vi phạm chính sách runtime và thay đổi artifact.
 
-Trong phạm vi Đồ án chuyên ngành , việc chuẩn bị môi trường, cấu hình chính sách và khởi động phiên giám sát còn mang tính thủ công. Người vận hành theo dõi thông báo và đọc báo cáo JSON để xem kết quả; hệ thống chưa trực tiếp kiểm soát việc phát hành artifact. Việc xây dựng allowlist phù hợp với từng workload cũng cần được thực hiện cẩn thận để tránh đánh dấu nhầm hành vi hợp lệ của dự án là vi phạm chính sách.
+Các kết quả trên đáp ứng mục tiêu xây dựng prototype và kiểm chứng tính khả thi của hướng tiếp cận kết hợp bằng chứng tĩnh với bằng chứng runtime, làm cơ sở cho việc phát triển cơ chế kiểm soát phát hành trong giai đoạn luận văn tốt nghiệp.
 
-Các thử nghiệm được thực hiện trên một số workload và cấu hình runner nhất định. Nhóm chưa có đủ số liệu để đánh giá tổng quát hiệu quả phát hiện, mức tiêu thụ tài nguyên và ảnh hưởng đến thời gian build. Khả năng hoạt động ngoài môi trường Linux với Docker executor cũng chưa được kiểm chứng.
+\section{Hạn chế và các vấn đề còn tồn đọng}
 
-\section{Định hướng phát triển}
+Phạm vi giám sát hiện phụ thuộc vào các loại sự kiện mà nguồn telemetry cung cấp và chính sách đã cấu hình. Không phát hiện vi phạm trên dữ liệu quan sát không đồng nghĩa với việc toàn bộ quá trình build an toàn. Việc liên kết runtime evidence với artifact chủ yếu dựa trên ngữ cảnh build chung, chưa chứng minh được quan hệ nhân quả giữa từng hành vi thực thi và nội dung artifact. Provenance cũng chưa được xác thực mật mã đầy đủ. Do đó, cần hoàn thiện cơ chế liên kết và xác minh bằng chứng trước khi sử dụng kết quả đánh giá làm căn cứ cho quyết định phát hành.
 
-Trong giai đoạn luận văn tốt nghiệp, nhóm sẽ hoàn thiện cơ chế liên kết giữa runtime evidence, SBOM và provenance, kết hợp xác thực nguồn gốc với đánh giá độ tin cậy của bằng chứng. Những thông tin về phạm vi quan sát, dữ liệu thiếu và tính nhất quán cần được sử dụng để xác định liệu bằng chứng có đủ căn cứ cho quyết định phát hành hay không. Bên cạnh đó, việc hoàn thiện giao diện giám sát, truy vấn báo cáo và quy trình cài đặt sẽ giúp giảm thao tác thủ công khi vận hành hệ thống.
+Hệ thống hiện hoạt động ở chế độ quan sát và cung cấp báo cáo, chưa trực tiếp cho phép hoặc chặn việc đưa artifact lên registry. Quy trình thiết lập môi trường, cấu hình chính sách và vận hành phiên giám sát còn mang tính thủ công. Đây là những vấn đề cần giải quyết khi tích hợp hệ thống vào quy trình CI/CD.
 
-Trọng tâm tiếp theo là tích hợp Dynamic Release Gate vào quy trình CI/CD trước khi đưa artifact lên registry. Quyết định phát hành phải dựa trên bằng chứng đã xác thực, chính sách có thẩm quyền và ngữ cảnh phát hành được cung cấp độc lập. Hệ thống không được cấp quyền phát hành chỉ vì chưa phát hiện vi phạm, đặc biệt khi không đủ căn cứ xác minh sự tương ứng giữa bằng chứng và artifact cần phát hành.
+Các thử nghiệm ban đầu mới được thực hiện trên một số kịch bản có kiểm soát với GitLab Runner sử dụng Docker executor. Nhóm chưa có đủ số liệu để đánh giá tỷ lệ phát hiện, tỷ lệ cảnh báo sai, độ trễ cảnh báo và ảnh hưởng của hệ thống đến hiệu năng build trên nhiều workload. Bên cạnh đó, khả năng thu thập và liên kết bằng chứng trong môi trường Kubernetes hoặc build phân tán cần được nghiên cứu thêm.
 
-Để đánh giá hiệu quả của giải pháp, nhóm sẽ mở rộng các kịch bản mô phỏng tấn công chuỗi cung ứng trên runner trong môi trường kiểm soát. Bên cạnh việc đối chiếu hành vi kỳ vọng với phát hiện thực tế, các thử nghiệm cần đo độ trễ cảnh báo, tỷ lệ phát hiện và tỷ lệ cảnh báo sai. Việc thay đổi workload và số job chạy đồng thời sẽ phục vụ đánh giá mức sử dụng CPU, bộ nhớ, lưu trữ và ảnh hưởng đến thời gian build.
+\section{Kế hoạch thực hiện trong giai đoạn tiếp theo (LVTN)}
 
-Về kiến trúc, nhóm sẽ nghiên cứu khả năng mở rộng sang Kubernetes-based runners và môi trường distributed build. Khi dữ liệu được thu thập trên nhiều máy chủ, cơ chế nhận diện phạm vi thực thi, liên kết bằng chứng và xác định ranh giới tin cậy cần được điều chỉnh để duy trì khả năng truy vết về đúng build job.
+Trong giai đoạn luận văn tốt nghiệp, nhóm tập trung hoàn thiện hệ thống kiểm chứng và tích hợp Dynamic Release Gate vào quy trình phát hành artifact. Kết quả đánh giá theo chính sách cần được chuyển thành quyết định phát hành có căn cứ, trong đó phân biệt được trường hợp có vi phạm, không đủ bằng chứng và đáp ứng các điều kiện phát hành.
+
+Kế hoạch thực hiện dự kiến kéo dài 15 tuần kể từ khi bắt đầu luận văn, với các nhiệm vụ và kết quả đầu ra trình bày trong bảng sau.
+
+\begin{table}[H]
+  \centering
+  \caption{Kế hoạch thực hiện luận văn tốt nghiệp.}
+  \label{tab:tk-kehoach-lvtn}
+  \small
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}X>{\centering\arraybackslash}p{1.8cm}@{}}
+    \toprule
+    \textbf{Nhiệm vụ} & \textbf{Kết quả dự kiến đạt được} & \textbf{Tuần} \\
+    \midrule
+    Hoàn thiện và tích hợp hệ thống &
+    Pipeline liên kết dữ liệu đa tầng giữa runtime evidence, SBOM và provenance; bổ sung cơ chế xác thực và kiểm tra tính nhất quán của bằng chứng. Hoàn thiện quy trình cài đặt, cấu hình và theo dõi kết quả. &
+    1--3 \\
+    \addlinespace
+    Xây dựng Dynamic Release Gate &
+    Module tích hợp vào CI/CD, tự động quyết định cho phép hoặc chặn phát hành trước khi đưa artifact lên registry. Kiểm thử các trường hợp đáp ứng điều kiện phát hành, vi phạm chính sách và thiếu bằng chứng. &
+    4--7 \\
+    \addlinespace
+    Kiểm thử và mô phỏng tấn công &
+    Bộ kịch bản mô phỏng tấn công chuỗi cung ứng trong môi trường runner được kiểm soát; kết quả thực nghiệm đối với các hành vi runtime bất thường, artifact bị thay đổi và bằng chứng không đầy đủ. &
+    8--9 \\
+    \addlinespace
+    Đánh giá và đo lường thực nghiệm &
+    Số liệu về tỷ lệ phát hiện, tỷ lệ cảnh báo sai, độ trễ cảnh báo, CPU, bộ nhớ và lưu trữ. So sánh thời gian build khi có và không có hệ thống giám sát trên các workload và mức tải khác nhau. &
+    10--12 \\
+    \addlinespace
+    Đề xuất kiến trúc mở rộng &
+    Mô hình kiến trúc cho Kubernetes-based runners và distributed build, xác định phương thức thu thập dữ liệu, liên kết bằng chứng giữa các máy chủ và ranh giới tin cậy. &
+    13--14 \\
+    \addlinespace
+    Hoàn thiện luận văn &
+    Tổng hợp kết quả thực nghiệm, hoàn thiện mã nguồn, tài liệu triển khai và báo cáo luận văn. &
+    15 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
