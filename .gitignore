@@ -49,3 +49,4 @@ __pycache__/
 # ---------- Draw.io ----------
 *.bkp
 .$*
+!images/**/*.pdf
