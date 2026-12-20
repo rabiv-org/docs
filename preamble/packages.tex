@@ -20,7 +20,7 @@
 % babel tiếng Việt: TeX Live đầy đủ luôn có vietnamese.ldf; nếu nền tảng nào
 % thiếu thì vẫn biên dịch được (chỉ mất ngắt dòng/from nối tiếng Việt).
 \IfFileExists{vietnamese.ldf}
-  {\usepackage[vietnamese]{babel}}
+  {\usepackage[english,vietnamese]{babel}}
   {\usepackage[english]{babel}}
 
 % --- Chọn font: ưu tiên họ Times tương thích mẫu report_sample và hỗ trợ tiếng Việt ---
@@ -154,22 +154,23 @@
 \usepackage[ruled, vlined, linesnumbered]{algorithm2e}
 
 % ---------- 8. LIÊN KẾT & THAM CHIẾU ----------
-% Kiểu số [1], [2] theo thứ tự trích dẫn — phổ biến trong báo cáo VN.
-% Muốn kiểu tác giả-năm:  style=authoryear-comp
+% Kiểu số chuẩn IEEE [1], [2] theo thứ tự xuất hiện — thống nhất và sạch định dạng.
+\PassOptionsToPackage{hyphens}{url}
 \usepackage[
-  backend    = biber,
-  style      = numeric-comp,
-  sorting    = none,
-  maxbibnames= 99,
-  maxcitenames = 2,
-  giveninits = false,
-  doi        = true,
-  url        = true,
-  urldate    = long
+  backend      = biber,
+  style        = ieee,
+  sorting      = none,
+  language     = english,
+  maxbibnames  = 99,
+  doi          = true,
+  isbn         = false,
+  url          = true,
+  urldate      = short
 ]{biblatex}
+\DeclareLanguageMapping{vietnamese}{english}
+\appto{\bibsetup}{\raggedright}
 \usepackage{csquotes}
 \usepackage{siunitx}
-\usepackage{xurl}
 
 \usepackage[
   unicode,
@@ -181,6 +182,8 @@
   bookmarksnumbered = true,
   pdfstartview = FitH
 ]{hyperref}
+\def\UrlBreaks{\do\/\do\-\do\.\do\_\do\?\do\&\do\=}
+\def\UrlNoBreaks{\do\(\do\[\do\{\do\<\do\:}
 \usepackage{lastpage}            % \pageref{LastPage} cho chân trang "Trang x/y"
 \usepackage{bookmark}
 \usepackage{cleveref}            % \cref, \Cref
