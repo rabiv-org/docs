@@ -60,12 +60,12 @@ Cilium Tetragon \cite{tetragon2023} là nền tảng giám sát an ninh và th�
 \subsection{Syft}
 \label{subsec:syft}
 
- Syft là công cụ mã nguồn mở do Anchore phát triển nhằm trích xuất danh mục thành phần phần mềm từ thư mục hệ thống tệp, tệp nén đóng gói hoặc container image. Syft sử dụng tập các cataloger chuyên biệt cho từng hệ sinh thái để phân tích tệp khai báo rồi xuất kết quả theo chuẩn SPDX, CycloneDX hoặc định dạng JSON có cấu trúc. Đề tài chọn Syft thay vì các công cụ quét lỗ hổng tổng hợp vì Syft gọn nhẹ, tập trung chuyên biệt vào sinh SBOM và vận hành được hoàn toàn ngoại tuyến bên trong môi trường sandbox của thành phần phân tích artifact.
+ Syft \cite{syft2023} là công cụ mã nguồn mở do Anchore phát triển nhằm trích xuất danh mục thành phần phần mềm từ thư mục hệ thống tệp, tệp nén đóng gói hoặc container image. Syft sử dụng tập các cataloger chuyên biệt cho từng hệ sinh thái để phân tích tệp khai báo rồi xuất kết quả theo chuẩn SPDX, CycloneDX hoặc định dạng JSON có cấu trúc. Đề tài chọn Syft thay vì các công cụ quét lỗ hổng tổng hợp vì Syft gọn nhẹ, tập trung chuyên biệt vào sinh SBOM và vận hành được hoàn toàn ngoại tuyến bên trong môi trường sandbox của thành phần phân tích artifact.
 
 \subsection{in-toto}
 \label{subsec:intoto}
 
-in-toto là khung chuẩn xác minh tính toàn vẹn xuyên suốt chuỗi cung ứng phần mềm thông qua hai loại metadata mật mã: tài liệu đặc tả (\textit{Layout}) do chủ dự án ký số để quy định các bước bắt buộc cùng quyền thực thi, và bằng chứng từng bước (\textit{Link Metadata}) ghi nhận mã băm đầu vào, đầu ra và lệnh thực thi sau mỗi bước. Khi kiểm chứng, bộ xác minh đối chiếu chữ ký, thứ tự bước và tính liên tục của mã băm giữa các bước kế tiếp. Hiện nay, định dạng \textit{in-toto Attestation} đóng vai trò lớp vỏ dữ liệu chuẩn cho SLSA Provenance mà RABIV tiếp nhận và kiểm tra tính nhất quán ở giai đoạn xác minh tĩnh.
+in-toto \cite{torres2019intoto} là khung chuẩn xác minh tính toàn vẹn xuyên suốt chuỗi cung ứng phần mềm thông qua hai loại metadata mật mã: tài liệu đặc tả (\textit{Layout}) do chủ dự án ký số để quy định các bước bắt buộc cùng quyền thực thi, và bằng chứng từng bước (\textit{Link Metadata}) ghi nhận mã băm đầu vào, đầu ra và lệnh thực thi sau mỗi bước. Khi kiểm chứng, bộ xác minh đối chiếu chữ ký, thứ tự bước và tính liên tục của mã băm giữa các bước kế tiếp. Hiện nay, định dạng \textit{in-toto Attestation} đóng vai trò lớp vỏ dữ liệu chuẩn cho SLSA Provenance mà RABIV tiếp nhận và kiểm tra tính nhất quán ở giai đoạn xác minh tĩnh.
 
 \subsection{Sigstore và Cosign}
 \label{subsec:sigstore}
@@ -97,7 +97,7 @@ Nhóm giải pháp chứng thực tĩnh bảo vệ hiệu quả tính minh bạc
 
 \subsubsection*{Witness}
 
-Witness là khung chứng thực động gắn trực tiếp vào quy trình build bằng cách bao bọc lệnh biên dịch (\texttt{witness run}) cùng các mô-đun thu thập sự kiện. Sử dụng cơ chế theo dõi \texttt{ptrace} mặc định hoặc backend eBPF ở mức thử nghiệm, Witness ghi nhận tiến trình, tệp mở, biến môi trường và kết nối mạng, sau đó đóng gói thành in-toto attestation, ký số qua Sigstore và kiểm tra tuân thủ theo chính sách Rego (\texttt{witness verify}).
+Witness \cite{witness2024} là khung chứng thực động gắn trực tiếp vào quy trình build bằng cách bao bọc lệnh biên dịch (\texttt{witness run}) cùng các mô-đun thu thập sự kiện. Sử dụng cơ chế theo dõi \texttt{ptrace} mặc định hoặc backend eBPF ở mức thử nghiệm, Witness ghi nhận tiến trình, tệp mở, biến môi trường và kết nối mạng, sau đó đóng gói thành in-toto attestation, ký số qua Sigstore và kiểm tra tuân thủ theo chính sách Rego (\texttt{witness verify}).
 
 Ưu điểm nổi bật của Witness là gắn kết trực tiếp dữ liệu hành vi với artifact theo chuẩn mở và kiểm chứng theo chính sách tường minh mà không cần baseline lịch sử. Dù vậy, giải pháp này còn một số giới hạn: hoạt động theo kiểu bao bọc ngay trong môi trường chạy lệnh nên phụ thuộc vào chính không gian thực thi của build; backend eBPF còn giới hạn phạm vi sự kiện; việc can thiệp trực tiếp vào tiến trình để theo dõi làm tăng độ trễ thực thi; và việc dựng quan hệ tiến trình từ PID/PPID dễ đứt chuỗi khi tiến trình trung gian kết thúc sớm.
 
