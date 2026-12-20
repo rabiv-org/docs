@@ -145,7 +145,7 @@ Kết quả thực thi cho thấy toàn bộ package có bài kiểm thử trong
 
 Bộ kiểm thử được chạy lại với race detector để phát hiện data race và đo độ bao phủ mã nguồn. Tham số \texttt{-count=1} yêu cầu thực thi lại các bài kiểm thử, còn \texttt{-covermode=atomic} cho phép cập nhật bộ đếm coverage trong quá trình thực thi đồng thời.
 
-\begin{lstlisting}[style=rabivtestlog,title={\small\textbf{Nhật ký kiểm thử với race detector và coverage (trích)}}]
+\begin{lstlisting}[style=rabivtestlog,title={\small\textbf{Nhật ký kiểm thử với race detector và coverage}}]
 $ go test -race -count=1 -covermode=atomic \
     -coverprofile=/tmp/rabiv-dacn-coverage.out ./...
 ...
