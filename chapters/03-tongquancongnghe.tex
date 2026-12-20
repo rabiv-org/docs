@@ -49,7 +49,8 @@ Khả năng ngăn chặn & Chủ yếu phục vụ quan sát. & Quan sát sâu; 
 \subsection{Tetragon}
 \label{subsec:tetragon}
 
-Cilium Tetragon là nền tảng giám sát an ninh và thực thi chính sách thời gian thực xây dựng trên Linux eBPF. Thay vì đẩy toàn bộ nhật ký thô lên user space để xử lý hậu kỳ, Tetragon phối hợp hai tầng: tầng cảm biến trong nhân để theo dõi vòng đời tiến trình, thao tác tệp và kết nối mạng, đồng thời duy trì định danh thực thi duy nhất, quan hệ cha--con và ngữ cảnh container ngay trong kernel space; còn tầng agent ở user space nạp cấu hình \texttt{TracingPolicy}, tiếp nhận sự kiện từ BPF Ring Buffer, bổ sung metadata container và xuất luồng JSON có cấu trúc.
+Cilium Tetragon \cite{tetragon2023} là nền tảng giám sát an ninh và thực thi chính sách thời gian thực xây dựng trên Linux eBPF. Thay vì đẩy toàn bộ nhật ký thô lên user space để xử lý hậu kỳ, Tetragon phối hợp hai tầng: tầng cảm biến trong nhân để theo dõi vòng đời tiến trình, thao tác tệp và kết nối mạng, đồng thời duy trì định danh thực thi duy nhất, quan hệ cha--con và ngữ cảnh container ngay trong kernel space; còn tầng agent ở user space nạp cấu hình \texttt{TracingPolicy}, tiếp nhận sự kiện từ BPF Ring Buffer, bổ sung metadata container và xuất luồng JSON có cấu trúc.
+
 
 Đề tài lựa chọn Tetragon vì khả năng giữ nguyên chuỗi quan hệ tiến trình ngay trong nhân giúp tránh đứt gãy khi các tiến trình build ngắn hạn kết thúc nhanh, đồng thời lọc sự kiện từ trong nhân để giảm chi phí thu thập và cung cấp dữ liệu JSON gắn sẵn ngữ cảnh container.
 
