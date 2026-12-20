@@ -87,7 +87,8 @@ Provenance ghi nhận metadata về quá trình tạo artifact theo hai phần: 
 \subsection{Điểm mù của xác minh tĩnh}
 \label{subsec:static-blindspots}
 
-Dù bảo vệ tốt artifact sau khi đóng gói, các phương pháp xác minh tĩnh đều có chung hạn chế bản chất là chỉ quan sát trạng thái trước và sau bước build, không ghi nhận hành vi thực thi thực tế bên trong build runner. Khi mã độc kích hoạt trong lúc cài đặt dependency hoặc biên dịch, pipeline vẫn có thể tự động sinh SBOM, provenance và chữ ký số hợp lệ cho sản phẩm bị ảnh hưởng. Bảng~\ref{tab:static-blindspots} tổng hợp các kịch bản tấn công runtime điển hình khai thác trực tiếp điểm mù này.
+Dù bảo vệ tốt artifact sau khi đóng gói, các phương pháp xác minh tĩnh đều có chung hạn chế bản chất là chỉ quan sát trạng thái trước và sau bước build, không ghi nhận hành vi thực thi thực tế bên trong build runner \cite{ladisa2023sok}. Khi mã độc kích hoạt trong lúc cài đặt dependency hoặc biên dịch, pipeline vẫn có thể tự động sinh SBOM, provenance và chữ ký số hợp lệ cho sản phẩm bị ảnh hưởng. Bảng~\ref{tab:static-blindspots} tổng hợp các kịch bản tấn công runtime điển hình khai thác trực tiếp điểm mù này.
+
 
 \begin{table}[htbp]
     \centering
