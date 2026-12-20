@@ -51,12 +51,14 @@ Bên cạnh cô lập container, Linux cung cấp hệ thống kiểm soát đ�
 \subsection{NIST SSDF}
 \label{subsec:nist-ssdf}
 
-NIST SSDF là bộ khung hướng dẫn chuẩn hóa các thực tiễn phát triển phần mềm an toàn nhằm giảm thiểu rủi ro lỗ hổng trong chuỗi cung ứng. Đối với hạ tầng và quá trình build, khung chuẩn này nhấn mạnh bốn nhóm yêu cầu trọng tâm: tích hợp kiểm tra an ninh tự động vào pipeline và xác minh tính toàn vẹn của chuỗi công cụ build; tách biệt môi trường phát triển, kiểm thử, build và phân phối đồng thời áp dụng nguyên tắc đặc quyền tối thiểu cho runner; kiểm soát truy cập chặt chẽ đối với kho mã nguồn cùng tệp cấu hình pipeline; và duy trì trình biên dịch cập nhật đi kèm các cơ chế bảo vệ ở mức hệ điều hành. NIST SSDF xác lập rõ mục tiêu ở mức quy trình và quản trị nhưng không quy định cơ chế kỹ thuật thực thi cụ thể, do đó vẫn cần kết hợp giám sát tự động ở tầng hệ thống thay vì chỉ kiểm tra cấu hình tĩnh.
+NIST SSDF \cite{souppaya2022} là bộ khung hướng dẫn chuẩn hóa các thực tiễn phát triển phần mềm an toàn nhằm giảm thiểu rủi ro lỗ hổng trong chuỗi cung ứng. Đối với hạ tầng và quá trình build, khung chuẩn này nhấn mạnh bốn nhóm yêu cầu trọng tâm: tích hợp kiểm tra an ninh tự động vào pipeline và xác minh tính toàn vẹn của chuỗi công cụ build; tách biệt môi trường phát triển, kiểm thử, build và phân phối đồng thời áp dụng nguyên tắc đặc quyền tối thiểu cho runner; kiểm soát truy cập chặt chẽ đối với kho mã nguồn cùng tệp cấu hình pipeline; và duy trì trình biên dịch cập nhật đi kèm các cơ chế bảo vệ ở mức hệ điều hành. NIST SSDF xác lập rõ mục tiêu ở mức quy trình và quản trị nhưng không quy định cơ chế kỹ thuật thực thi cụ thể, do đó vẫn cần kết hợp giám sát tự động ở tầng hệ thống thay vì chỉ kiểm tra cấu hình tĩnh.
+
 
 \subsection{SLSA}
 \label{subsec:slsa}
 
-SLSA do OpenSSF xây dựng cung cấp hệ thống các mức bảo đảm có thể kiểm chứng nhằm bảo vệ tính toàn vẹn của artifact. Trong Build Track, mức độ bảo vệ tăng dần qua ba cấp độ:
+SLSA \cite{slsa2023} do OpenSSF xây dựng cung cấp hệ thống các mức bảo đảm có thể kiểm chứng nhằm bảo vệ tính toàn vẹn của artifact. Trong Build Track, mức độ bảo vệ tăng dần qua ba cấp độ:
+
 
 \begin{itemize}
     \item \textbf{Cấp độ 1:} Quá trình build được tự động hóa theo kịch bản và sinh provenance mô tả đầu vào cùng đầu ra.
