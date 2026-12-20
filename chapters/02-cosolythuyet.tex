@@ -23,7 +23,8 @@ Trong bối cảnh CI/CD, các cuộc tấn công nhắm vào giai đoạn build
 \section{Cơ sở hệ điều hành và môi trường container}
 \label{sec:co-so-hdh-container}
 
-Trong hệ điều hành Linux, kernel là lớp trung gian duy nhất quản lý tài nguyên phần cứng và điều phối mọi hoạt động của ứng dụng phía trên. Mọi thao tác trong quá trình build đều đi qua tầng nhân, tạo thành nền tảng cho cả cơ chế cô lập container lẫn giám sát hành vi runtime.
+Trong hệ điều hành Linux, kernel là lớp trung gian duy nhất quản lý tài nguyên phần cứng và điều phối mọi hoạt động của ứng dụng phía trên \cite{linuxkernel_docs}. Mọi thao tác trong quá trình build đều đi qua tầng nhân, tạo thành nền tảng cho cả cơ chế cô lập container lẫn giám sát hành vi runtime.
+
 
 \subsection{Tiến trình và system call trong Linux}
 \label{subsec:process-syscall}
