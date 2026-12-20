@@ -122,9 +122,7 @@ make test-cover
 
 Kiểm thử tự động được sử dụng để xác minh tính đúng đắn của các chức năng xử lý dữ liệu, liên kết bằng chứng và đánh giá chính sách. Bộ kiểm thử được xây dựng bằng package \texttt{testing} của Go, trong đó dữ liệu đầu vào được chuẩn bị trước để kiểm tra cả trường hợp hợp lệ, dữ liệu thiếu và dữ liệu mâu thuẫn. Việc sử dụng dữ liệu xác định trước cho phép tái hiện những trường hợp khó chủ động tạo ra trong môi trường CI/CD, đặc biệt là khi dữ liệu runtime không đủ căn cứ để liên kết với một job.
 
-Các bài kiểm thử được thực hiện trên Arch Linux (kernel 7.3.8-arch1-1), sử dụng Go 1.27.5 tại commit \texttt{2bc1cb5} của RABIV. Lệnh \texttt{make check} thực hiện kiểm tra mã nguồn bằng \texttt{go vet}, \texttt{golangci-lint}, kiểm tra cú pháp script, chạy bộ kiểm thử mặc định và biên dịch các package.
-
-\begin{lstlisting}[style=rabivtestlog,title={\small\textbf{Nhật ký thực thi make check (trích)}}]
+\begin{lstlisting}[style=rabivtestlog,title={\small\textbf{Nhật ký thực thi make check}}]
 $ make check
 go vet ./...
 golangci-lint run ./...
