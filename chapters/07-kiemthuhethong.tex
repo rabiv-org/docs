@@ -4,40 +4,349 @@
 %  CHƯƠNG 7 — KIỂM THỬ HỆ THỐNG
 % =====================================================================
 \chapter{Kiểm thử hệ thống}
-\label{ch:kiemthu}
+\label{chap:kiemthu}
 
 \section{Mục tiêu và phạm vi kiểm thử}
-\label{sec:muctieu-kiemthu}
+
+Quá trình kiểm thử nhằm xác định liệu RABIV có thể thu thập, liên kết và đánh giá bằng chứng của một build job trong môi trường CI/CD thực tế hay không. Đối với hệ thống kiểm chứng, việc đưa ra kết quả phù hợp khi dữ liệu đầy đủ chỉ là một phần của bài toán. Hệ thống còn phải xử lý đúng các trường hợp dữ liệu thiếu, mâu thuẫn hoặc không thể quy kết, tránh tạo kết quả có vẻ hợp lệ nhưng không có đủ căn cứ.
+
+\begin{table}[H]
+\centering
+\caption{Mục tiêu kiểm thử và yêu cầu tương ứng.}
+\label{tab:kt-objectives}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{2.8cm}X p{2.8cm}@{}}
+\toprule
+\textbf{Đối tượng} & \textbf{Mục tiêu kiểm thử} & \textbf{Yêu cầu} \\
+\midrule
+Thu thập và xử lý & Tiếp nhận thông tin job, sự kiện runtime và dữ liệu artifact; nhận diện đầu vào không hợp lệ. & FR01--FR03 \\
+Liên kết dữ liệu & Quy kết đúng phạm vi thực thi; không gán sự kiện khi thiếu căn cứ hoặc có nhiều ứng viên. & FR04, FR07 \\
+Đánh giá chính sách & Áp dụng đúng quy tắc và tổng hợp kết quả, kể cả khi có vi phạm và lỗi đồng thời. & FR05--FR07 \\
+Báo cáo & Cung cấp kết quả theo job và phiên; phân biệt cảnh báo tạm thời với kết quả cuối cùng. & FR08, NFR06 \\
+Bảo vệ hệ thống & Kiểm tra tính toàn vẹn, giới hạn quyền truy cập và cách xử lý đầu vào vượt giới hạn. & NFR01--NFR03,\newline NFR05 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Môi trường và phương pháp kiểm thử}
-\label{sec:moitruong-kiemthu}
-
 \subsection{Môi trường kiểm thử}
-\label{subsec:testbed}
+
+Các bài kiểm thử tự động được thực hiện trên môi trường Linux. Đối với kiểm thử end-to-end, RABIV được triển khai trên máy ảo Linux đóng vai trò máy chủ GitLab Runner. GitLab cung cấp pipeline, metadata và artifact; Docker thực thi job, trong khi Tetragon thu thập sự kiện trên máy chủ runner. Syft được sử dụng trong quá trình xử lý artifact. Cách bố trí này cho phép đối chiếu kết quả của RABIV với trạng thái job trên GitLab mà không đưa bộ đánh giá vào script build.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, box/.style={draw, align=center, minimum height=10mm, inner sep=4pt}, every node/.style={outer sep=1pt}]
+  \node[box,text width=28mm] (gitlab) at (0,0) {GitLab CI/CD};
+  \node[box,text width=28mm] (operator) at (0,-2.5) {Người kiểm thử};
+  \node[box,text width=33mm] (runner) at (5.2,0) {GitLab Runner\\Docker executor};
+  \node[box,text width=33mm] (job) at (9.7,0) {Build job\\(container)};
+  \node[box,text width=33mm] (rabiv) at (5.2,-2.5) {RABIV\\Monitor};
+  \node[box,text width=33mm] (sensor) at (9.7,-2.5) {Docker metadata\\Tetragon};
+  \node[box,text width=33mm] (report) at (5.2,-4.1) {Báo cáo JSON};
+  \node[draw,dashed,fit=(runner)(job)(rabiv)(sensor)(report),inner sep=7pt,label={[font=\small]above:Máy ảo Ubuntu / KVM}] (vm) {};
+  \draw[->] (operator) -- node[left,font=\scriptsize]{Thao tác CI} (gitlab);
+  \draw[->] (operator) -- node[above,font=\scriptsize,pos=.37]{Điều phối} (rabiv);
+  \draw[<->] (gitlab) -- (runner);
+  \draw[->] (runner) -- (job);
+  \draw[->] (job) -- node[right,font=\scriptsize]{Quan sát} (sensor);
+  \draw[->] (sensor) -- (rabiv);
+  \draw[<->] (gitlab.south east) -- node[above,sloped,font=\scriptsize]{API, artifact} (rabiv.north west);
+  \draw[->] (rabiv) -- (report);
+\end{tikzpicture}
+\caption{Bố trí môi trường kiểm thử end-to-end của prototype.}
+\label{fig:kt-testbed}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Thông tin môi trường được ghi nhận trong quá trình kiểm thử prototype.}
+\label{tab:kt-environment}
+\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}p{4cm}X@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Thông tin} \\
+\midrule
+Môi trường triển khai & Ubuntu 24.04 LTS trên KVM, systemd 255, cgroups v2, ext4. \\
+Linux kernel & 6.8.0-149-generic. \\
+Nền tảng CI/CD & GitLab.com, GitLab Runner sử dụng Docker executor. \\
+Runtime monitor & Tetragon; phiên bản 1.7.0. \\
+Công cụ SBOM & Syft 1.52.0. \\
+Ngôn ngữ và kiểm thử & Go, package \texttt{testing}, race detector và công cụ coverage của Go. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Phương pháp và tiêu chí đánh giá}
-\label{subsec:phuongphap-kiemthu}
+
+Kiểm thử được thực hiện theo hai hướng bổ sung cho nhau. Các bài kiểm thử tự động sử dụng dữ liệu kiểm soát để xác minh từng quy tắc xử lý và sự phối hợp giữa các thành phần. Kiểm thử end-to-end sử dụng job chạy trên GitLab Runner để xác định liệu dữ liệu thu được từ môi trường thật có được xử lý thành báo cáo hợp lệ hay không.
+
+Ở cấp tự động, một bài kiểm thử đạt khi kết quả thực tế thỏa mãn toàn bộ assertion. Các lệnh kiểm thử được tổ chức trong Makefile. Hai lệnh sau chạy bộ kiểm thử mặc định và thu thập coverage cùng race detector:
+
+\begin{lstlisting}[language=bash,caption={Lệnh kiểm thử tự động và đo code coverage.},label={lst:kt-commands}]
+make test
+make test-cover
+\end{lstlisting}
+
+Đối với end-to-end, cần kiểm tra riêng trạng thái CI job, kết quả đánh giá theo policy và trạng thái hoàn tất phiên giám sát. Kết quả cần được đối chiếu với ngữ cảnh build, tham chiếu bằng chứng và các lỗi vận hành được ghi nhận.
 
 \section{Kiểm thử tự động}
-\label{sec:kiemthu-tudong}
+
+Các nhóm kiểm thử sau được lựa chọn từ các bài kiểm thử cốt lõi trong repository để minh họa những yêu cầu và quyết định thiết kế ở các chương trước. Bảng test case mô tả điều kiện và kết quả mà assertion yêu cầu; kết quả thực thi tổng hợp được trình bày ở mục~\ref{sec:kt-evaluation}. Không xem sự tồn tại của một test case trong mã nguồn là bằng chứng nó đã chạy thành công trên mọi phiên bản.
 
 \subsection{Kiểm thử xử lý dữ liệu}
-\label{subsec:test-xuly-dulieu}
+
+Đối với dữ liệu runtime, bộ kiểm thử xây dựng các bản ghi theo định dạng Tetragon rồi kiểm tra loại hành vi và những thuộc tính được giữ lại sau chuẩn hóa. Các bản ghi không hợp lệ hoặc không đủ thông tin phải được nhận diện, thay vì bị diễn giải thành một sự kiện hợp lệ. Đối với artifact, bài kiểm thử kiểm tra cả archive hợp lệ lẫn archive có cấu trúc nguy hiểm, kể cả khi entry không hợp lệ không thuộc nhóm tệp cần trích xuất.
+
+\begin{table}[H]
+\centering
+\caption{Các trường hợp kiểm thử xử lý dữ liệu đại diện.}
+\label{tab:kt-data-tests}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\textwidth}{@{}p{1.25cm}X X@{}}
+\toprule
+\textbf{Mã} & \textbf{Dữ liệu kiểm thử} & \textbf{Kết quả mong đợi} \\
+\midrule
+KT01 & Sự kiện thực thi, kết thúc tiến trình, ý định ghi tệp và kết nối TCP đúng định dạng. & Chuẩn hóa đúng loại sự kiện, giữ thời điểm và trường dữ liệu cần thiết. \\
+KT02 & Hook chưa được hỗ trợ; bản ghi JSON hỏng hoặc chứa khóa trùng. & Biểu diễn sự kiện chưa hỗ trợ; từ chối dữ liệu hỏng. \\
+KT03 & Bản ghi báo mất 7 hoặc 0 sự kiện; luồng có bản ghi bị cắt. & Giữ thông tin mất mát do nguồn báo cáo và nhận diện lỗi bản ghi. \\
+KT04 & Archive chứa subject hợp lệ, được chọn theo tên. & Trả về đúng tên và nội dung byte của subject. \\
+KT05 & Archive có tên trùng, đường dẫn không hợp lệ, symlink hoặc tỷ lệ nén vượt giới hạn. & Từ chối archive; không tiếp nhận tệp không hợp lệ. \\
+KT06 & Quy trình Fetch, Worker, Finalizer với kênh lưu trữ trong bộ nhớ và scanner giả lập. & Xử lý dữ liệu hợp lệ; từ chối tham chiếu không nhất quán. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+KT01--KT05 được xây dựng từ các bài kiểm thử trong \path{internal/adapters/tetragon/json_test.go} và \path{internal/adapters/archive/zip_test.go}. KT06 là kiểm thử tích hợp trong \path{test/phase3/acquisition_test.go}, thực thi logic xử lý archive và hợp đồng dữ liệu với CI và scanner giả lập. Do đó, kết quả KT06 không chứng minh Syft đã chạy hoặc Worker đã được cô lập trên hệ điều hành.
 
 \subsection{Kiểm thử liên kết dữ liệu}
-\label{subsec:test-lienket-dulieu}
+
+Cơ chế liên kết cần được kiểm tra cả khi dữ liệu phù hợp lẫn khi có những ứng viên cạnh tranh. Nếu chỉ kiểm tra trường hợp một job có một container và mọi định danh đều đầy đủ, các lỗi liên quan đến thời gian thực thi, container restart hoặc job chạy đồng thời có thể không được phát hiện.
+
+\begin{table}[H]
+\centering
+\caption{Các trường hợp kiểm thử liên kết dữ liệu đại diện.}
+\label{tab:kt-correlation-tests}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\textwidth}{@{}p{1.25cm}X X@{}}
+\toprule
+\textbf{Mã} & \textbf{Dữ liệu kiểm thử} & \textbf{Kết quả mong đợi} \\
+\midrule
+KT07 & Sự kiện ngay trước, tại và ngay sau biên thời gian thực thi. & Chỉ sự kiện thuộc khoảng thực thi được quy kết. \\
+KT08 & Hai job thực thi đồng thời, có container ID và các prefix khác nhau. & Sự kiện của mỗi container được liên kết với scope tương ứng. \\
+KT09 & Một container được khởi động lại; thời điểm kết thúc lần trước đầy đủ hoặc bị thiếu. & Tạo hai scope; quy kết nếu xác định được, giữ \texttt{AMBIGUOUS} khi còn nhiều ứng viên. \\
+KT10 & Prefix trùng giữa hai container, ID không khớp hoặc thiếu ID. & Phân biệt \texttt{AMBIGUOUS}, \texttt{UNRESOLVED} và trường hợp thiếu định danh. \\
+KT11 & Metadata commit mâu thuẫn hoặc thiếu thời điểm bắt đầu. & Không tạo scope từ metadata mâu thuẫn hoặc thời điểm tự suy diễn. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ví dụ, KT09 được hiện thực trong \texttt{TestEpochReuse\allowbreak{}AndMissingBoundaries}. Hai lần thực thi của một container có thời điểm bắt đầu cách nhau 20 giây, trong khi sự kiện được tạo ở giây thứ 25. Khi lần thực thi trước đã kết thúc ở giây thứ 10, sự kiện chỉ có thể thuộc lần thứ hai. Nếu thiếu mốc kết thúc của lần trước, cả hai scope vẫn là ứng viên và hệ thống phải bảo toàn bất định.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth,x=.22cm,y=1cm]
+  \draw[->] (0,0)--(38,0) node[right,font=\scriptsize]{Giây};
+  \foreach \x in {0,10,20,25,35}{\draw (\x,.09)--(\x,-.09) node[below,font=\scriptsize]{\x};}
+  \draw[fill=black!9] (0,.48) rectangle (10,.98);
+  \node at (5,.73) {Epoch 1};
+  \draw[fill=black!9] (20,.48) rectangle (35,.98);
+  \node at (28,.73) {Epoch 2};
+  \node[anchor=east] at (-1,.73) {A};
+  \draw[fill=black!9] (0,1.48) rectangle (10,1.98);
+  \draw[dashed] (10,1.48)--(35,1.48) (10,1.98)--(35,1.98);
+  \node at (5,1.73) {Epoch 1};
+  \node[font=\scriptsize,fill=white,inner sep=1pt] at (16,1.73) {Chưa rõ kết thúc};
+  \draw[fill=black!16] (20,2.05) rectangle (35,2.55);
+  \node at (28,2.30) {Epoch 2};
+  \node[anchor=east] at (-1,1.95) {B};
+  \draw[densely dotted,thick] (25,0)--(25,2.85) node[above,font=\scriptsize]{Sự kiện};
+  \node[anchor=west,font=\scriptsize] at (36,.73) {MATCHED};
+  \node[anchor=west,font=\scriptsize] at (36,1.95) {AMBIGUOUS};
+\end{tikzpicture}
+\caption{Dữ liệu giả lập cho kiểm thử container restart: có (A) và thiếu (B) thời điểm kết thúc epoch trước. Trục thời gian được rút gọn để minh họa.}
+\label{fig:kt-epoch}
+\end{figure}
+
+Đây là trường hợp quan trọng đối với FR04 và FR07: hệ thống không được đánh đổi tính đúng đắn của liên kết để tăng số sự kiện có trạng thái \texttt{MATCHED}. Các bài kiểm thử còn đối chiếu dữ liệu trước và sau khi liên kết để bảo đảm nguồn bằng chứng không bị thay đổi trong quá trình xử lý.
 
 \subsection{Kiểm thử đánh giá chính sách}
-\label{subsec:test-chinhsach}
+
+Các bài kiểm thử policy sử dụng sự kiện đã được quy kết và các quy tắc có điều kiện biết trước. Một hành vi có thể đồng thời phù hợp với một quy tắc allow và vi phạm một quy tắc deny, do đó cần kiểm tra từng quy tắc độc lập trước khi tổng hợp kết quả. Đối với dữ liệu tĩnh, điều kiện kiểm tra phải phân biệt giữa sai lệch digest, thiếu thông tin và lỗi khi đọc đối tượng.
+
+\begin{table}[H]
+\centering
+\caption{Các trường hợp kiểm thử đánh giá chính sách đại diện.}
+\label{tab:kt-policy-tests}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\textwidth}{@{}p{1.25cm}X X@{}}
+\toprule
+\textbf{Mã} & \textbf{Điều kiện kiểm thử} & \textbf{Kết quả mong đợi} \\
+\midrule
+KT12 & Executable phù hợp với một allowlist nhưng đồng thời bị một denylist từ chối. & Hai quy tắc được đánh giá độc lập; vi phạm được giữ lại. \\
+KT13 & Kết nối TCP thuộc dải địa chỉ được phép nhưng địa chỉ đích nằm trong quy tắc deny. & Quy tắc deny sinh phát hiện vi phạm. \\
+KT14 & Ý định ghi tệp bên trong thư mục bị cấm. & Sinh phát hiện và giữ tham chiếu tới sự kiện. \\
+KT15 & Kết quả các quy tắc gồm vi phạm, lỗi hoặc bất định. & Tổng hợp đúng độ ưu tiên; không loại bỏ thông tin lỗi độc lập. \\
+KT16 & Cảnh báo lặp lại giữa các checkpoint; tiền tố bằng chứng bị thay đổi. & Không phát lặp cảnh báo cùng định danh; không xác nhận kết quả đối chiếu từ tiền tố không khớp. \\
+KT17 & Tham chiếu provenance không có đối tượng dữ liệu tương ứng. & Từ chối sử dụng provenance khi không thể đối chiếu đối tượng gốc. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong \texttt{TestRuntimeAllRules\allowbreak{}AreIndependent}, cùng tập sự kiện được đánh giá hai lần với thứ tự quy tắc đảo ngược. Các trạng thái mong đợi không thay đổi; phát hiện vi phạm phải có tham chiếu tới đối tượng runtime, scope và chỉ số sự kiện. \texttt{TestAssessmentAggregation} kiểm tra thêm trường hợp không có quy tắc áp dụng và trường hợp vi phạm xuất hiện cùng lỗi xử lý. Kiểm thử checkpoint xác minh rằng cảnh báo sớm không trở thành kết luận cuối cùng chỉ vì đã được phát trước đó.
 
 \section{Kiểm thử end-to-end}
-\label{sec:kiemthu-e2e}
+
+Hai kịch bản sau sử dụng kết quả giám sát trên GitLab CI/CD trước giai đoạn hoàn thiện giao diện và đóng gói. Chúng thuộc các mốc phát triển khác nhau, nhằm kiểm chứng chức năng của prototype chứ không phải so sánh hiệu năng trên cùng revision.
 
 \subsection{Kịch bản build thông thường}
-\label{subsec:test-normal-build}
+
+\textbf{Mục đích.} Kiểm chứng hệ thống có thể tự phát hiện một job thuộc runner được giám sát, thu thập hành vi, xử lý artifact và trả về kết quả không phát hiện vi phạm khi bằng chứng và chính sách cho phép.
+
+\textbf{Thực hiện.} Job thử nghiệm được chuẩn bị trên GitLab ở chế độ khởi chạy thủ công. Người kiểm thử bắt đầu phiên giám sát trên máy chủ runner, chờ thông báo \texttt{CAPTURE\_READY} rồi khởi chạy job. Khi job kết thúc, RABIV tiếp nhận artifact, hoàn thiện dữ liệu runtime và đánh giá theo policy đã cấu hình. Kết quả được đọc từ báo cáo JSON trong kho dữ liệu đã công bố và đối chiếu với trạng thái CI job.
+
+\begin{table}[H]
+\centering
+\caption{Thông tin phiên kiểm thử build thông thường ngày 28/11/2026 (UTC).}
+\label{tab:kt-normal-info}
+\small
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\textwidth}{@{}p{4cm}X@{}}
+\toprule
+\textbf{Thông tin} & \textbf{Giá trị ghi nhận} \\
+\midrule
+Pipeline ID & 3127082546 \\
+Job ID & 18454386566 \\
+Tên job & \texttt{rabiv-goal02-build} \\
+Session ID & \texttt{s-xha2wn6i7hysoteoix37jtkyde} \\
+Thời gian capture & 17:55:57--17:58:57 (180 giây) \\
+Thời gian job & 17:56:12--17:57:03 \\
+Revision triển khai & Collector \texttt{1a416cb}; các chương trình còn lại \texttt{bed4af5}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Kết quả.} Job kết thúc thành công trong cửa sổ thu thập. Báo cáo phiên ghi nhận một job có binding \texttt{MATCHED} và trạng thái \texttt{ASSESSED}; cả phần đánh giá runtime và phần đánh giá tĩnh đều có kết quả \texttt{NO\_VIOLATION\_OBSERVED}. Monitor kết thúc với mã thoát 0 và không ghi nhận lỗi ở cấp phiên. Đoạn mã~\ref{lst:kt-normal-result} trích các trường liên quan từ báo cáo thực tế; các trường không phục vụ nội dung kiểm thử được lược bỏ.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Trích kết quả đánh giá của job 18454386566.},label={lst:kt-normal-result}]
+{
+  "status": "NO_VIOLATION_OBSERVED",
+  "assessment": {
+    "status": "NO_VIOLATION_OBSERVED",
+    "runtime_status": "NO_VIOLATION_OBSERVED",
+    "static_status": "NO_VIOLATION_OBSERVED",
+    "provenance_origin": "UNAUTHENTICATED",
+    "problems": []
+  }
+}
+\end{lstlisting}
+\end{minipage}
+
+
+
+Digest của báo cáo và capture khớp với tham chiếu đã lưu. Capture ghi nhận 0 bản ghi bị bỏ cục bộ và danh sách gaps rỗng, nhưng đây không phải căn cứ để khẳng định toàn bộ hành vi của job đã được quan sát. Báo cáo vẫn giữ giới hạn về coverage và provenance chưa được xác thực.
 
 \subsection{Kịch bản build vi phạm chính sách}
-\label{subsec:test-violation-build}
+
+\textbf{Mục đích.} Kiểm chứng khả năng phát hiện vi phạm runtime, sai lệch dữ liệu artifact và phát cảnh báo trước khi job kết thúc. Kịch bản sử dụng hành vi thử nghiệm có kiểm soát, không nhằm triển khai mã độc thực tế hoặc chứng minh dữ liệu đã bị đánh cắp.
+
+\textbf{Thực hiện.} Trong đợt thử nghiệm ngày 01/12/2026, ba job gồm normal, runtime và tamper được khởi chạy trong cùng phiên giám sát. Job runtime tạo các hành vi đối với tiến trình, kết nối TCP và ý định ghi tệp để đối chiếu với policy; job tamper cung cấp trường hợp digest artifact thực tế không khớp với giá trị khai báo. Cơ chế checkpoint được bật để đánh giá dữ liệu tích lũy trong lúc các job đang thực thi.
+
+\begin{table}[H]
+\centering
+\caption{Thông tin phiên kiểm thử vi phạm chính sách ngày 01/12/2026 (UTC).}
+\label{tab:kt-violation-info}
+\small
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\textwidth}{@{}p{4cm}X@{}}
+\toprule
+\textbf{Thông tin} & \textbf{Giá trị ghi nhận} \\
+\midrule
+Pipeline ID & 3135343843 \\
+Job ID & Normal: 18510823352; runtime: 18510823354; tamper: 18510823355 \\
+Session ID & \texttt{s-dy7nn5pfn5jueyetcaup4doadw} \\
+Cửa sổ capture & 180 giây; sẵn sàng từ 00:50:17 \\
+Revision triển khai & Controller \texttt{a42eccb}; Collector, Ingestor và Verifier \texttt{955ae8f}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Kết quả.} Hồ sơ đối chiếu sau phiên ghi nhận các phát hiện đối với hành vi tiến trình, kết nối TCP, ý định ghi tệp và sai lệch digest của artifact. Trong đó, kết nối TCP tới cổng 22 đồng thời phù hợp với điều kiện allow và deny, nhưng vi phạm của quy tắc deny vẫn được giữ. Hai phát hiện file-write intent thể hiện ý định ghi vào vùng được policy bảo vệ; chúng không chứng minh thao tác ghi đã hoàn thành.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả quan sát trong phiên kiểm thử vi phạm chính sách.}
+\label{tab:kt-violation-result}
+\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}p{4.1cm}X@{}}
+\toprule
+\textbf{Đối tượng kiểm tra} & \textbf{Kết quả ghi nhận} \\
+\midrule
+Runtime policy & Phát hiện vi phạm thuộc nhóm process, TCP và file-write intent. \\
+Artifact digest & Giá trị SHA-256 thực tế khác giá trị khai báo ở trường hợp tamper. \\
+Liên kết khi chạy đồng thời & Ba BUILD epoch giao nhau 66,898 giây; các tập scope của báo cáo không giao nhau. \\
+Checkpoint & 22 snapshot được công bố, 11 lượt đánh giá; không ghi nhận lỗi checkpoint trong phiên. \\
+Cảnh báo sớm & 14 cảnh báo riêng biệt được phát trước khi job tương ứng kết thúc và đều được xác nhận khi đối chiếu cuối phiên. \\
+Độ trễ cảnh báo quan sát & 7,87--11,12 giây, tính từ timestamp trong hồ sơ thử nghiệm. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Phiên này cũng ghi nhận hai vấn đề cần phân biệt với khả năng phát hiện vi phạm. Job normal có ba phát hiện liên quan đến \texttt{/bin/mkdir} và \texttt{/bin/touch}, do các executable này chưa nằm trong allowlist đang sử dụng. Đây là sự không phù hợp giữa policy và workload, không phải bằng chứng rằng job normal chứa mã độc. Ngoài ra, năm job cũ bị từ chối do giới hạn số job; monitor kết thúc với mã thoát 1 dù ba job mới đều có báo cáo riêng. Vì vậy, phiên kiểm thử này chứng minh được các chức năng phát hiện, liên kết đồng thời và cảnh báo sớm, nhưng không được xem là một phiên nghiệm thu hoàn chỉnh không có lỗi.
 
 \section{Kết quả và đánh giá}
-\label{sec:ketqua-danhgia}
+\label{sec:kt-evaluation}
+
+\textbf{Kiểm thử tự động.} Bảng~\ref{tab:kt-local-results} trình bày kết quả được ghi nhận ngày 01/12/2026 trên revision \texttt{1617cc3}, sau khi bổ sung các bài kiểm thử hồi quy cho cơ chế phân biệt tiến trình host và container. Đây là mốc đo lịch sử trước CLI UX; không sử dụng coverage của các phiên bản sau khi bổ sung giao diện hoặc đóng gói.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm thử tự động tại revision 1617cc3.}
+\label{tab:kt-local-results}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}p{4.4cm}X@{}}
+\toprule
+\textbf{Kiểm tra} & \textbf{Kết quả ghi nhận} \\
+\midrule
+\texttt{make check} & Thành công: build, test mặc định, vet, định dạng và lint. \\
+\texttt{make test-cover} & Thành công; statement coverage đạt 62,8\%. \\
+Race detector & Không ghi nhận lỗi race trong lượt chạy trên. \\
+Test có build tag riêng & Kiểm tra biên dịch và vet thành công; không đồng nghĩa đã chạy toàn bộ các test trên VM. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tỷ lệ 62,8\% biểu thị phần câu lệnh Go được thực thi trong phạm vi đo của bộ kiểm thử, không phải tỷ lệ hành vi runtime được quan sát hay tỷ lệ phát hiện tấn công. Hồ sơ kiểm thử chưa lưu đầy đủ số lượng test thực thi và coverage theo từng package tại revision nộp DACN; do đó, chưa sử dụng 62,8\% làm kết quả đo của bản nộp cuối cùng.
+
+\textbf{Kiểm thử end-to-end.} Các kết quả cho thấy hệ thống có thể tạo báo cáo từ một build job thực tế, nhận diện vi phạm runtime và sai lệch digest trong các trường hợp thử nghiệm có kiểm soát. Việc phát 14 cảnh báo trước thời điểm job kết thúc cũng chứng minh khả năng đánh giá từng phần của bằng chứng trong lúc build đang chạy. Khoảng độ trễ đo được chỉ có ý nghĩa đối với phiên thử nghiệm đó, chưa thể sử dụng làm cam kết về thời gian phát hiện.
+
+Bên cạnh kiểm thử chức năng, phiên normal ngày 28/11 đã kiểm tra trực tiếp một số điều kiện truy cập trên VM. Operator đọc được báo cáo và kiểm tra digest, nhưng bị từ chối khi đọc hoặc ghi capture, evidence và artifact gốc. Controller và Operator đều bị từ chối ghi báo cáo assessment hoặc đọc credential trong các phép kiểm tra đã ghi nhận. Những kết quả này hỗ trợ yêu cầu phân tách đặc quyền, song không thay thế việc đánh giá đầy đủ các profile cô lập trong mọi điều kiện thực thi.
+
+\begin{table}[H]
+\centering
+\caption{Đối chiếu kết quả với các nhóm yêu cầu hệ thống.}
+\label{tab:kt-trace}
+\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}p{2.8cm}X@{}}
+\toprule
+\textbf{Yêu cầu} & \textbf{Căn cứ và phạm vi kiểm chứng} \\
+\midrule
+FR01--FR04 & Các phiên live ghi nhận job, scope, runtime và artifact; các test tự động kiểm tra chuẩn hóa, quy kết và dữ liệu mâu thuẫn. \\
+FR05--FR07 & Phát hiện process, TCP, file-write intent và digest mismatch; các bài kiểm thử bảo toàn bất định và thứ tự tổng hợp. \\
+FR08, NFR06 & Có báo cáo riêng theo job, báo cáo phiên và đối chiếu cảnh báo sớm. \\
+NFR01--NFR03 & Đối chiếu digest và kiểm tra từ chối truy cập trên VM trong phạm vi đã thử. \\
+NFR04--NFR05 & Quan sát được luồng không can thiệp CI; giới hạn admission có tác dụng trong phiên live. Chưa đo overhead và mức sử dụng tài nguyên đầy đủ. \\
+NFR07 & Chưa thực nghiệm với nguồn CI/CD hoặc runtime khác; đánh giá khả năng mở rộng mới ở mức thiết kế. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kết quả các đợt thử nghiệm xác nhận tính khả thi của hướng tiếp cận kết hợp bằng chứng runtime với dữ liệu artifact để đánh giá quá trình build. Các phiên không thành công cũng cho thấy tầm quan trọng của việc giữ nguyên thông tin bất định và lỗi vận hành trong báo cáo. Tuy nhiên, phạm vi workload, môi trường và chính sách được kiểm thử vẫn còn hạn chế; chưa đủ cơ sở để xác định tỷ lệ phát hiện, tỷ lệ cảnh báo sai hoặc overhead tổng quát của hệ thống. Những nội dung này cần được đánh giá trên tập thực nghiệm mở rộng ở giai đoạn tiếp theo.
