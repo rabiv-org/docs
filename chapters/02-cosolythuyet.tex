@@ -141,7 +141,8 @@ Xác minh tĩnh và giám sát động khác nhau căn bản về thời điểm
 \subsection{Phân tích provenance ở tầng máy chủ}
 \label{subsec:host-provenance}
 
-Trong nghiên cứu phát hiện xâm nhập trên máy chủ, hướng tiếp cận phân tích provenance liên kết các sự kiện rời rạc về tiến trình, tệp và kết nối mạng thành một đồ thị có hướng thể hiện quan hệ nhân quả theo thời gian. Cách biểu diễn này cho phép truy vết ngược từ một tệp bị thay đổi hoặc kết nối bất thường về đúng tiến trình đã khởi phát.
+Trong nghiên cứu phát hiện xâm nhập trên máy chủ, hướng tiếp cận phân tích provenance liên kết các sự kiện rời rạc về tiến trình, tệp và kết nối mạng thành một đồ thị có hướng thể hiện quan hệ nhân quả theo thời gian \cite{king2003backtracking}. Cách biểu diễn này cho phép truy vết ngược từ một tệp bị thay đổi hoặc kết nối bất thường về đúng tiến trình đã khởi phát.
+
 
 Tuy nhiên, các hệ thống phát hiện xâm nhập dựa trên provenance truyền thống thường giả định máy chủ tồn tại dài hạn với mô hình vận hành ổn định, từ đó xây dựng baseline hành vi bình thường bằng thống kê hoặc học máy để phát hiện bất thường. Giả định này không phù hợp với ephemeral build runner trong CI/CD: mỗi container build chỉ tồn tại trong vài phút, tập công cụ biên dịch và dependency thay đổi liên tục theo từng commit nên không đủ dữ liệu lịch sử để hình thành baseline tin cậy. Do đó, giám sát động trong môi trường build cần chuyển sang kiểm chứng dựa trên chính sách tường minh thay vì dựa vào phát hiện bất thường theo lịch sử.
 
