@@ -16,7 +16,7 @@ Căn cứ vào nhiệm vụ được xác định trong giai đoạn đồ án c
 
 \textbf{Thiết kế hệ thống và đề xuất mô hình.} Nhóm đã xây dựng kiến trúc RABIV, đề xuất mô hình Runtime Build Evidence và cơ chế liên kết dữ liệu CI/CD, sự kiện runtime với artifact theo ngữ cảnh build. Build Security Policy được thiết kế với các quy tắc allowlist/denylist đối với hành vi thực thi và các điều kiện kiểm tra dữ liệu artifact. Kiến trúc cũng xác định cách phân tách đặc quyền giữa các thành phần thu thập, xử lý và đánh giá bằng chứng.
 
-\textbf{Xây dựng prototype ban đầu.} RABIV đã được hiện thực và tích hợp với GitLab Runner, Docker, Tetragon và Syft trên Linux. Hệ thống có khả năng giám sát quá trình build, tạo bằng chứng, đánh giá chính sách, phát cảnh báo sớm và cung cấp báo cáo theo từng job. Bộ kiểm thử tự động có độ bao phủ 74,00\% trên các package cốt lõi được chọn. Kết quả kiểm thử end-to-end tại Chương 7 cho thấy hệ thống đưa ra kết quả phù hợp với ba kịch bản: build bình thường, vi phạm chính sách runtime và thay đổi artifact.
+\textbf{Xây dựng prototype ban đầu.} RABIV đã được hiện thực và tích hợp với GitLab Runner, Docker, Tetragon và Syft trên Linux. Hệ thống có khả năng giám sát quá trình build, tạo bằng chứng, đánh giá chính sách, phát cảnh báo sớm và cung cấp báo cáo theo từng job. Bộ kiểm thử tự động có độ bao phủ 74,00\% trên các package cốt lõi được chọn. Kết quả kiểm thử end-to-end cũng cho thấy hệ thống đưa ra kết quả phù hợp với ba kịch bản: build bình thường, vi phạm chính sách runtime và thay đổi artifact.
 
 Các kết quả trên đáp ứng mục tiêu xây dựng prototype và kiểm chứng tính khả thi của hướng tiếp cận kết hợp bằng chứng tĩnh với bằng chứng runtime, làm cơ sở cho việc phát triển cơ chế kiểm soát phát hành trong giai đoạn luận văn tốt nghiệp.
 
