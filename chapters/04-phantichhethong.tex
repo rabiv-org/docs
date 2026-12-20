@@ -3,3 +3,295 @@
 % =====================================================================
 %  CHƯƠNG 4 — PHÂN TÍCH HỆ THỐNG
 % =====================================================================
+\chapter{Phân tích hệ thống}
+\label{chap:phantich}
+
+\section{Phân tích bài toán}
+\label{sec:pt-baitoan}
+
+\subsection{Đặc điểm và những thách thức của môi trường build}
+
+Một build job thường sử dụng mã nguồn của dự án cùng với các thư viện phụ thuộc, công cụ biên dịch và dịch vụ bên ngoài. Do nhóm phát triển không trực tiếp kiểm soát toàn bộ mã được thực thi, hành vi của job có thể thay đổi theo phiên bản thư viện, công cụ hoặc cấu hình build ngay cả khi mã nguồn dự án được giữ nguyên. Bảo vệ môi trường build vì thế là một nội dung quan trọng trong các khung chuẩn bảo mật chuỗi cung ứng phần mềm.
+
+Trong môi trường GitLab Runner sử dụng Docker executor trên Linux, nhiều job có thể chạy đồng thời trên cùng một máy chủ. Mỗi job có thể sử dụng nhiều container với các vai trò khác nhau, từ thực hiện lệnh build đến chuẩn bị môi trường hoặc cung cấp dịch vụ. Việc giám sát ở cấp máy chủ vì vậy có thể ghi nhận cả hoạt động của các job khác và của hệ điều hành, khiến việc xác định hành vi thuộc về job cần đánh giá trở nên khó khăn.
+
+Việc xác định này còn gặp khó khăn do container và tiến trình có thể kết thúc trước khi thông tin về chúng được truy vấn. Hơn nữa, các job chạy lại từ cùng một commit không nhất thiết có môi trường thực thi hoặc sản phẩm đầu ra giống nhau. Vì vậy, đối tượng xác minh cần là từng lần thực thi build, thay vì chỉ là dự án hay phiên bản mã nguồn.
+
+Ngay cả khi xác định đúng nguồn hành vi, việc đánh giá vẫn phụ thuộc vào mục đích của từng job. Chẳng hạn, kết nối mạng để tải dependency có thể cần thiết ở giai đoạn chuẩn bị nhưng không được phép ở giai đoạn đóng gói. Thay vì giả định một tập hành vi bình thường chung cho mọi pipeline, đề tài sử dụng Build Security Policy do người quản trị xác định làm căn cứ đánh giá.
+
+\subsection{Bài toán thu thập và liên kết dữ liệu}
+
+Để xác minh một lần build, cần đối chiếu thông tin từ nền tảng CI/CD, môi trường thực thi và sản phẩm đầu ra như minh họa ở Hình~\ref{fig:pt-nguon}. Khó khăn nằm ở chỗ mỗi nguồn sử dụng định danh và cách biểu diễn riêng, trong khi thông tin cần thiết để xác lập quan hệ giữa chúng có thể không đầy đủ.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\small,
+    src/.style={draw, line width=.65pt, minimum width=4.35cm, minimum height=1.05cm, align=center},
+    inf/.style={draw, line width=.5pt, text width=3.9cm, minimum height=1.55cm, align=center, inner sep=5pt},
+    arr/.style={-{Stealth[length=2.1mm]}, line width=.65pt}
+  ]
+    \node[src] (ci) at (0,0) {Nền tảng CI/CD};
+    \node[src] (rt) at (5,0) {Môi trường thực thi};
+    \node[src] (ar) at (10,0) {Sản phẩm đầu ra};
+    \node[inf, below=8mm of ci] (c) {Job, pipeline,\\commit, runner};
+    \node[inf, below=8mm of rt] (r) {Container, tiến trình,\\sự kiện runtime};
+    \node[inf, below=8mm of ar] (a) {Artifact, digest,\\SBOM, provenance};
+    \draw[arr] (ci) -- (c);
+    \draw[arr] (rt) -- (r);
+    \draw[arr] (ar) -- (a);
+    \node[draw, line width=.8pt, text width=9cm, align=center, inner sep=8pt, below=15mm of r] (q) {\textbf{Bài toán liên kết dữ liệu}\\Xác định các thông tin thuộc cùng một lần build};
+    \draw[arr] (c.south) -- ++(0,-.5) -| ([xshift=-3.2cm]q.north);
+    \draw[arr] (r) -- (q);
+    \draw[arr] (a.south) -- ++(0,-.5) -| ([xshift=3.2cm]q.north);
+  \end{tikzpicture}
+  \caption{Các nguồn dữ liệu của bài toán xác minh quá trình build.}
+  \label{fig:pt-nguon}
+\end{figure}
+
+Chẳng hạn, một sự kiện thực thi tiến trình có thể chứa định danh container nhưng không cho biết GitLab job ID. Ngược lại, thông tin của job không liệt kê đầy đủ các tiến trình trên runner. Muốn sử dụng sự kiện đó làm bằng chứng cho một build, trước hết phải xác định phạm vi thực thi của sự kiện rồi liên kết với job tương ứng.
+
+Định danh container cũng chưa đủ để phân biệt các lần thực thi, bởi một container có thể được khởi động lại mà không thay đổi định danh. Vì vậy, việc liên kết cần xét đến vòng đời container và thời điểm xảy ra hành vi, thay vì chỉ dựa vào thời điểm bản ghi được tiếp nhận.
+
+Đối với artifact, việc xác định đúng job đã tạo hoặc cung cấp sản phẩm cho phép đối chiếu thông tin runtime với dữ liệu đầu ra trong cùng một ngữ cảnh. Tuy nhiên, quan hệ ở cấp job không chứng minh rằng một tiến trình quan sát được đã tạo ra chính xác nội dung artifact. Đề tài không đặt yêu cầu xác lập quan hệ nhân quả ở cấp từng tệp hoặc từng byte.
+
+Trong thực tế, thông tin định danh có thể bị thiếu, nhiều container có thể cùng khớp với một định danh rút gọn hoặc thời điểm sự kiện không phù hợp với vòng đời đã biết. Nếu cố gán sự kiện cho một job trong những trường hợp này, hệ thống có thể làm sai lệch kết quả đánh giá. Do đó, cần phân biệt các quan hệ đã xác định, chưa xác định và còn mơ hồ, đồng thời lưu lại thông tin thiếu hoặc mâu thuẫn làm căn cứ đánh giá.
+
+\FloatBarrier
+\subsection{Bài toán xác minh tính toàn vẹn của quá trình build}
+
+Việc xác minh tính toàn vẹn của artifact chưa đủ để đánh giá quá trình tạo ra sản phẩm đó. Digest cho phép đối chiếu nội dung nhận được với tham chiếu, còn provenance cung cấp thông tin về nguồn gốc và quá trình tạo artifact trong phạm vi được khai báo. Để xác định các hành vi trong lúc build có tuân thủ yêu cầu bảo mật hay không, cần bổ sung bằng chứng runtime và những quy tắc đánh giá tương ứng.
+
+Build Security Policy xác định các điều kiện cần kiểm tra, chẳng hạn chương trình được phép thực thi, đích kết nối mạng được chấp nhận hoặc đường dẫn không được phép ghi. Bên cạnh hành vi runtime, chính sách có thể quy định các điều kiện về sự tồn tại và tính nhất quán của thông tin artifact.
+
+Việc đánh giá còn phụ thuộc vào mức độ đầy đủ của bằng chứng. Ví dụ, khi một sự kiện thể hiện ý định ghi vào đường dẫn bị cấm và được quy kết đúng về job, hệ thống có căn cứ báo cáo vi phạm chính sách. Ngược lại, việc không ghi nhận sự kiện như vậy chưa chứng minh hành vi đó không xảy ra, bởi dữ liệu quan sát có thể bị thiếu hoặc gián đoạn.
+
+Kết quả kiểm chứng vì thế cần cho biết build nào được quan sát, những điều kiện nào đã được đánh giá và giới hạn của bằng chứng. Trong phạm vi đồ án chuyên ngành, kết quả phục vụ người vận hành xem xét quá trình build chứ chưa cấp quyền phát hành artifact.
+
+\section{Mô hình mối đe dọa}
+\label{sec:pt-threat}
+
+Mô hình mối đe dọa được xây dựng trên hai đối tượng cần bảo vệ: quá trình build và hệ thống kiểm chứng. Các rủi ro đối với dependency, cấu hình pipeline, thông tin xác thực và artifact cũng được đề cập trong OWASP Top 10 CI/CD Security Risks. Tuy nhiên, việc xem xét các mối đe dọa này không có nghĩa prototype có thể phát hiện mọi biến thể tấn công.
+
+\subsection{Tài sản và tác nhân đe dọa}
+
+Bên cạnh các tài sản của dự án, hệ thống cần bảo vệ cả chính sách, bằng chứng và kết quả đánh giá. Nếu bằng chứng bị thay đổi, kết quả kiểm chứng vẫn có thể sai lệch ngay cả khi artifact được bảo vệ. Bảng~\ref{tab:pt-assets} trình bày các nhóm tài sản cần xem xét.
+
+Mối đe dọa chính đến từ khả năng thực thi mã không đáng tin trong build job thông qua dependency, script hoặc thay đổi trong pipeline. Khi mã này được thực thi, đối phương có thể tạo tiến trình, truy cập tệp, kết nối mạng và tạo dữ liệu đầu ra trong phạm vi quyền của job. Mô hình không giả định đối phương có quyền quản trị máy chủ.
+
+Ngoài tác nhân trực tiếp trong job, tài khoản phát triển hoặc upstream bị xâm phạm cũng có thể đưa mã không mong muốn vào build. Ở phía kiểm chứng, nguồn artifact hoặc metadata không đáng tin có thể cung cấp dữ liệu sai lệch, còn người dùng cục bộ hay thành phần có quyền hạn thấp có thể tìm cách truy cập ngoài thẩm quyền.
+
+Người quản trị được xem là chủ thể tin cậy vì có trách nhiệm thiết lập môi trường, cấu hình cảm biến, cấp quyền và xác lập chính sách. Nếu quyền quản trị máy chủ bị chiếm đoạt, đối phương có thể tác động trực tiếp đến dữ liệu quan sát và chương trình kiểm chứng; trường hợp này nằm ngoài phạm vi bảo đảm của đề tài.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Các tài sản cần bảo vệ.}\label{tab:pt-assets}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.27\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Tài sản} & \textbf{Yêu cầu bảo vệ}\\
+    \midrule
+    Mã nguồn, cấu hình pipeline & Bảo vệ khỏi sửa đổi trái phép và xác định đúng phiên bản được sử dụng khi build.\\
+    Thông tin xác thực & Hạn chế truy cập và tiết lộ ngoài phạm vi sử dụng được cấp phép.\\
+    Artifact và metadata & Bảo toàn nội dung, định danh và quan hệ với build job; phát hiện sai lệch trong quá trình tiếp nhận.\\
+    Bằng chứng runtime & Bảo toàn dữ liệu và giới hạn quan sát, tránh nhầm lẫn bằng chứng giữa các job.\\
+    Chính sách và cấu hình kiểm chứng & Chỉ cho phép chủ thể có thẩm quyền xác lập hoặc thay đổi điều kiện đánh giá.\\
+    Kết quả đánh giá & Phản ánh đúng dữ liệu và chính sách, tránh sửa đổi hoặc sử dụng như quyết định phát hành ngoài thẩm quyền.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\FloatBarrier
+\subsection{Giả định và ranh giới tin cậy}
+
+Để giới hạn khả năng của các tác nhân đe dọa, mô hình giả định runner do người quản trị kiểm soát và đáp ứng các điều kiện sau:
+
+\begin{itemize}
+  \item Hệ điều hành máy chủ, kernel, container runtime, cảm biến và cấu hình quản trị thuộc cơ sở tin cậy. Mô hình không xét trường hợp kernel hoặc tài khoản root bị chiếm quyền.
+  \item Cấu hình runner phải bảo đảm build job không chạy privileged, không có quyền quản trị host, truy cập Docker socket của host hoặc mount các vùng dữ liệu được bảo vệ của hệ thống kiểm chứng.
+  \item Nền tảng CI/CD và kênh truy cập do người quản trị xác định trước để cung cấp ngữ cảnh build. Artifact và các lời khai do job cung cấp vẫn không đáng tin, kể cả khi được tiếp nhận qua kết nối được bảo vệ.
+  \item Cảm biến được cấu hình theo phạm vi hành vi cần quan sát, nhưng không giả định mọi system call hoặc biến đổi tệp đều được ghi nhận. Dữ liệu vẫn có thể bị mất, gián đoạn hoặc chưa thể quy kết.
+  \item Người quản trị kiểm soát cấu hình, chính sách và quyền truy cập của các thành phần kiểm chứng. Việc cấp quyền ghi cho một thành phần không bảo đảm nội dung dữ liệu do thành phần đó tạo ra là đúng.
+\end{itemize}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    font=\sffamily\small,
+    block/.style={
+      draw=black!80, fill=white, rounded corners=2.5pt,
+      line width=.75pt, align=center, minimum height=1.1cm, inner sep=6pt
+    },
+    untrusted/.style={
+      draw=red!75!black, fill=white, rounded corners=2.5pt,
+      line width=.75pt, align=center, minimum height=1.1cm, inner sep=6pt
+    },
+    zoneR1/.style={draw=red!75!black, fill=red!5, dashed, dash pattern=on 4pt off 2.5pt, rounded corners=4pt, line width=1pt, inner sep=9pt},
+    zoneR2/.style={draw=orange!85!black, fill=orange!5, dashed, dash pattern=on 4pt off 2.5pt, rounded corners=5pt, line width=1pt, inner sep=16pt},
+    zoneR3/.style={draw=blue!80!black, fill=blue!6, dashed, dash pattern=on 4pt off 2.5pt, rounded corners=4pt, line width=1pt, inner sep=8pt},
+    arr/.style={-{Stealth[length=2.2mm]}, draw=black!85, line width=.75pt},
+    tag/.style={font=\sffamily\footnotesize, inner sep=1.5pt, align=center},
+    badge/.style={font=\sffamily\footnotesize\bfseries, fill=white, inner sep=2.5pt, rounded corners=1.5pt, line width=.6pt}
+  ]
+
+    \node[block, text width=3.1cm] (ci) at (1.8, 0) {Nền tảng CI/CD\\và kho artifact};
+    \node[untrusted, text width=3.1cm] (job) at (1.8, -2.5) {Build job\\Mã không đáng tin};
+    \node[block, text width=3.1cm] (host) at (1.8, -5.8) {Docker, Linux,\\cảm biến runtime};
+
+    \node[block, text width=3.8cm] (input) at (8.7, -2.5) {Tiếp nhận và xử lý\\dữ liệu đầu vào};
+    \node[block, text width=3.8cm] (core) at (8.7, -5.8) {Đánh giá và lưu trữ\\bằng chứng, kết quả};
+    \node[block, text width=2.4cm] (admin) at (14.4, -2.5) {Người quản trị};
+
+    \begin{scope}[on background layer]
+      \node[zoneR1, fit=(job)] (jz) {};
+      \node[zoneR2, fit=(input)(core)] (vz) {};
+      \node[zoneR3, fit=(core)] (cz) {};
+    \end{scope}
+
+    \draw[arr] (ci) -- node[tag, right=2pt, pos=.32]{Cấp job} (job);
+    \draw[arr] (ci.east) -| node[tag, pos=.22, above=2pt]{Metadata, artifact} (input.north);
+    \draw[arr] (job) -- node[tag, right=2pt, pos=.55]{Hành vi thực thi} (host);
+    \draw[arr] (host.east) -- (4.85, -5.8) |- node[tag, pos=.24, right=3pt, align=left]{Dữ liệu\\runtime} (input.west);
+    \draw[arr] (input) -- node[tag, right=3pt, pos=.38, align=left]{Dữ liệu\\đã xử lý} (core);
+    \draw[arr] (admin.west) -- node[tag, above=2pt, pos=.43]{Cấu hình,\\chính sách} (input.east);
+
+    \node[badge, text=red!75!black, draw=red!75!black, anchor=west] at ([xshift=6pt]jz.north west) {R1};
+    \node[badge, text=orange!85!black, draw=orange!85!black, anchor=west] at ([xshift=8pt]vz.north west) {R2};
+    \node[badge, text=blue!80!black, draw=blue!80!black, anchor=west] at ([xshift=6pt]cz.north west) {R3};
+
+    \node[font=\sffamily\footnotesize, align=center, below=2.5mm of host] {Cơ sở tin cậy tại host};
+    \node[font=\sffamily\footnotesize, align=center, anchor=north] at ([yshift=-2.5mm]vz.south) {Phạm vi hệ thống kiểm chứng};
+
+  \end{tikzpicture}
+  \caption{Ranh giới tin cậy và các luồng dữ liệu cần xem xét.}
+  \label{fig:pt-trust}
+\end{figure}
+
+
+
+
+
+Hình~\ref{fig:pt-trust} thể hiện ba ranh giới tin cậy. Tại ranh giới R1 giữa job và máy chủ runner, job chỉ được sử dụng tài nguyên cần thiết để build mà không được điều khiển cơ chế thu thập bằng chứng. Tại ranh giới R2 ở các điểm tiếp nhận dữ liệu, hệ thống phải xem xét khả năng đầu vào sai định dạng, thiếu thông tin hoặc chứa nội dung không đáng tin. Tại ranh giới R3 bên trong hệ thống kiểm chứng, quyền xử lý artifact không đồng nghĩa với quyền thay đổi chính sách hoặc báo cáo.
+
+\subsection{Bề mặt và kịch bản tấn công}
+
+Bề mặt tấn công đối với quá trình build bao gồm mã nguồn, dependency, script, thông tin xác thực, kết nối mạng và các vùng lưu trữ mà job có thể truy cập. Các kịch bản trong Bảng~\ref{tab:pt-runtime} tập trung vào việc đối chiếu hành vi với chính sách và kiểm tra tính nhất quán của dữ liệu artifact, thay vì xác định trực tiếp một dependency có độc hại hay không.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Kịch bản tác động đến quá trình build.}\label{tab:pt-runtime}
+  \begin{tabularx}{\textwidth}{@{}p{.10\textwidth}>{\raggedright\arraybackslash}p{.29\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Mã} & \textbf{Kịch bản} & \textbf{Dấu hiệu và giới hạn quan sát}\\
+    \midrule
+    T01 & Dependency hoặc script thực thi chương trình ngoài dự kiến. & Có thể đối chiếu hành vi thực thi với chính sách, nhưng một chương trình được phép vẫn có thể thực hiện hành vi độc hại.\\
+    T02 & Mã trong job tìm cách gửi dữ liệu ra ngoài qua mạng. & Có thể phát hiện kết nối TCP tới đích ngoài chính sách, nhưng chưa chứng minh dữ liệu nhạy cảm đã bị truyền đi.\\
+    T03 & Mã trong job tìm cách can thiệp vào vùng tệp cần bảo vệ. & Có thể đối chiếu ý định ghi với quy tắc đường dẫn, nhưng chưa chứng minh thao tác thành công hay artifact đã bị thay đổi.\\
+    T04 & Artifact hoặc thông tin nguồn gốc không nhất quán với dữ liệu của job. & Có thể kiểm tra digest và tính nhất quán của dữ liệu, nhưng lời khai nhất quán chưa chắc xác thực hoặc đầy đủ.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Việc đưa dữ liệu từ build vào hệ thống kiểm chứng cũng tạo ra bề mặt tấn công mới. Một đầu vào không đáng tin có thể ảnh hưởng đến quá trình xử lý, trong khi việc truy cập trái phép vào chính sách, bằng chứng hoặc thông tin xác thực có thể làm sai lệch kết quả đánh giá. Các kịch bản tương ứng được trình bày trong Bảng~\ref{tab:pt-verifier}.
+
+\begin{table}[!htbp]
+  \centering\small
+  \caption{Kịch bản tác động đến hệ thống kiểm chứng.}\label{tab:pt-verifier}
+  \begin{tabularx}{\textwidth}{@{}p{.10\textwidth}>{\raggedright\arraybackslash}p{.29\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Mã} & \textbf{Kịch bản} & \textbf{Hậu quả cần xem xét}\\
+    \midrule
+    T05 & Dữ liệu của các job bị nhầm lẫn hoặc ghép sai ngữ cảnh. & Vi phạm có thể bị quy kết cho job khác hoặc không được đánh giá trên job thực sự liên quan.\\
+    T06 & Đầu vào bị thiếu, gián đoạn hoặc có thông tin mâu thuẫn. & Hệ thống có thể báo cáo kết quả quá mức bảo đảm nếu coi dữ liệu thiếu là không có hành vi vi phạm.\\
+    T07 & Artifact hoặc metadata có cấu trúc bất hợp lệ, kích thước quá lớn. & Thành phần xử lý có thể gặp lỗi, truy cập ngoài vùng dữ liệu cho phép hoặc làm cạn tài nguyên.\\
+    T08 & Truy cập trái phép vào thông tin xác thực hoặc vùng điều khiển. & Quyền dùng để thu thập hoặc vận hành hệ thống có thể bị sử dụng ngoài mục đích được cấp.\\
+    T09 & Chính sách, bằng chứng hoặc kết quả bị sửa đổi, thay thế. & Kết quả đánh giá không còn phản ánh dữ liệu hoặc điều kiện kiểm tra ban đầu.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân tích yêu cầu hệ thống}
+\label{sec:pt-yeucau}
+
+\subsection{Yêu cầu chức năng}
+
+Người quản trị cung cấp ngữ cảnh dự án, runner và chính sách để xác định phạm vi giám sát. Trong phạm vi đó, hệ thống cần thu thập, liên kết và đánh giá bằng chứng trước khi cung cấp kết quả cho người vận hành. Các yêu cầu chức năng được xác định trong Bảng~\ref{tab:pt-fr}.
+
+\begingroup\small
+\setstretch{1.15}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}p{.09\textwidth}>{\raggedright\arraybackslash}p{.26\textwidth}>{\raggedright\arraybackslash}p{.57\textwidth}@{}}
+  \caption{Yêu cầu chức năng của hệ thống.}\label{tab:pt-fr}\\
+  \toprule
+  \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Mô tả}\\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Mô tả}\\
+  \midrule
+  \endhead
+  \midrule\multicolumn{3}{r}{\textit{Còn tiếp}}\\
+  \endfoot
+  \bottomrule
+  \endlastfoot
+  FR01 & Thu thập dữ liệu CI/CD & Thu thập ngữ cảnh dự án, job và runner để xác định các job thuộc phạm vi giám sát.\\
+  FR02 & Thu thập dữ liệu runtime & Ghi nhận thông tin về vòng đời môi trường thực thi và các hành vi được hỗ trợ: thực thi, kết thúc tiến trình, ý định ghi tệp và kết nối TCP.\\
+  FR03 & Tiếp nhận dữ liệu artifact & Tiếp nhận artifact, xác định đối tượng cần kiểm chứng, tính digest, tiếp nhận hoặc sinh SBOM và tiếp nhận provenance nếu có.\\
+  FR04 & Chuẩn hóa và liên kết dữ liệu & Chuẩn hóa dữ liệu, phân biệt các lần thực thi và liên kết job, bằng chứng runtime với artifact khi đủ căn cứ.\\
+  FR05 & Định nghĩa chính sách bảo mật & Cho phép người quản trị xác định các quy tắc đối với hành vi runtime và điều kiện kiểm tra dữ liệu artifact theo phạm vi build cần đánh giá.\\
+  FR06 & Đánh giá theo chính sách & Đối chiếu dữ liệu đã liên kết với các quy tắc để phát hiện vi phạm có căn cứ, không can thiệp vào trạng thái CI job.\\
+  FR07 & Biểu diễn dữ liệu thiếu và bất định & Ghi nhận các giới hạn quan sát, mất mát được báo cáo, quan hệ chưa xác định và các trường hợp thiếu hoặc không nhất quán của dữ liệu dùng để đánh giá.\\
+  FR08 & Cung cấp kết quả đánh giá & Cung cấp kết quả theo job và phiên giám sát, nêu rõ đối tượng, chính sách, phát hiện và giới hạn đánh giá. Phân biệt cảnh báo sớm với kết quả cuối cùng.\\
+\end{longtable}
+\endgroup
+
+\subsection{Yêu cầu phi chức năng}
+
+Ngoài các chức năng trên, hệ thống cần đáp ứng những yêu cầu về bảo mật, tài nguyên và khả năng giải thích kết quả được trình bày trong Bảng~\ref{tab:pt-nfr}.
+
+\begingroup\small
+\setstretch{1.15}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}p{.09\textwidth}>{\raggedright\arraybackslash}p{.26\textwidth}>{\raggedright\arraybackslash}p{.57\textwidth}@{}}
+  \caption{Yêu cầu phi chức năng của hệ thống.}\label{tab:pt-nfr}\\
+  \toprule
+  \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Mô tả}\\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Mã} & \textbf{Yêu cầu} & \textbf{Mô tả}\\
+  \midrule
+  \endhead
+  \midrule\multicolumn{3}{r}{\textit{Còn tiếp}}\\
+  \endfoot
+  \bottomrule
+  \endlastfoot
+  NFR01 & Tính toàn vẹn dữ liệu & Kiểm soát quyền thay đổi và đối chiếu dữ liệu với tham chiếu để tránh xác lập kết quả hợp lệ từ dữ liệu sai lệch.\\
+  NFR02 & Đặc quyền tối thiểu & Mỗi thành phần chỉ được sử dụng quyền và dữ liệu cần thiết cho nhiệm vụ của mình. Thành phần xử lý đầu vào không đáng tin không được có quyền quản trị hoặc quyền điều khiển môi trường build.\\
+  NFR03 & Bảo mật thông tin xác thực & Giới hạn việc cấp và sử dụng thông tin xác thực phục vụ thu thập; không chủ động lưu thông tin xác thực vào bằng chứng hoặc báo cáo.\\
+  NFR04 & Hạn chế ảnh hưởng đến build & Không yêu cầu sửa logic build chỉ để giám sát runtime; không dùng kết quả đánh giá để ngăn chặn job trong phạm vi prototype.\\
+  NFR05 & Kiểm soát tài nguyên & Giới hạn kích thước dữ liệu, khối lượng công việc và thời gian xử lý, đồng thời ghi nhận trường hợp không hoàn tất do vượt giới hạn.\\
+  NFR06 & Khả năng truy vết và giải thích & Kết quả cần thể hiện đối tượng, căn cứ và điều kiện đánh giá, phân biệt vi phạm, lỗi xử lý và trường hợp chưa đủ thông tin.\\
+  NFR07 & Khả năng mở rộng & Tách biệt sự phụ thuộc vào định dạng nguồn dữ liệu với mô hình bằng chứng và đánh giá, tạo điều kiện tích hợp thêm nguồn dữ liệu trong các giai đoạn tiếp theo.\\
+\end{longtable}
+\endgroup
+
+Bảng~\ref{tab:pt-trace} liên kết các kịch bản đe dọa với những yêu cầu tương ứng, làm căn cứ lựa chọn cơ chế bảo vệ và kiểm thử ở các chương sau.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Đối chiếu mối đe dọa với yêu cầu hệ thống.}\label{tab:pt-trace}
+  \begin{tabularx}{\textwidth}{@{}p{.16\textwidth}>{\raggedright\arraybackslash}p{.31\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Mối đe dọa} & \textbf{Yêu cầu liên quan} & \textbf{Mục đích}\\
+    \midrule
+    T01--T03 & FR01, FR02, FR04--FR06 & Quan sát, quy kết và đánh giá hành vi theo đúng ngữ cảnh.\\
+    T04 & FR03, FR04, FR06, NFR01 & Kiểm tra các dữ liệu artifact và quan hệ với build.\\
+    T05--T06 & FR04, FR07, FR08, NFR06 & Hạn chế quy kết sai và bảo toàn giới hạn của kết quả.\\
+    T07 & NFR02, NFR05 & Hạn chế tác động của đầu vào không đáng tin.\\
+    T08 & NFR02, NFR03 & Giới hạn quyền và bảo vệ thông tin xác thực.\\
+    T09 & FR05, NFR01, NFR02, NFR06 & Bảo vệ căn cứ và điều kiện dùng để đánh giá.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Đối với NFR04 và NFR05, đề tài chưa đặt ngưỡng overhead định lượng do chưa có phép đo trên workload đại diện. NFR07 là yêu cầu về khả năng mở rộng của thiết kế, không hàm ý prototype đã hỗ trợ nhiều nền tảng CI/CD.
